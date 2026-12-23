@@ -1,8 +1,6 @@
 3a2f76aa8bf0832db261641299bf809bb4c378ecfb4fad60f04377229b329a60  book/img/q1-cohort-1.png
 d67e7a82de1c0941f1bcd7358ca03b05d0640a65ecc3740cbafbf8dcb2b7a953  book/img/q1-corr-1.png
-f1c0cdfb2b37b6070bc468d7123dfbb71430c117854a0cb5bb05fd35da0ee30c  book/img/q1-dama-delay.png
 90e83d2a8c565921c52b9efe97835c6d2b3160c238a76b752e00179adb10ec29  book/img/q1-dist-1.png
-596035c0b45f4d06d91a4115f0c0c2f68a422b6135e28ade2be79826c6fea602  book/img/q1-join-c.png
 e4c3fea1be235d528fe9326a09569a91999dde0926322c16bbd45bcbe29dd1aa  book/img/q1-kapp-funnel.png
 d33b459233ea53b9745ce6c1ba10023dfecc4021e8492ae17b3134408188413d  book/img/q1-kcard-cohort.png
 39f5affb9d47d22f13f65329f4036a5d4229b8f64846fdf08811f1b7ae09d6a7  book/img/q1-kcard-delay.png
@@ -10,7 +8,6 @@ ed91298a85acda0f9edf2ac62cb9c466fa9cc215a702b1a99e44e94dc99542db  book/img/q1-kc
 4e16951f62911c176bc74e2a49bcc4c246366ae327b7b9afd62b65325a96e0cb  book/img/q1-kcard-monthly.png
 643555d99a0bcc27c9506e28c9d099ee61296739d9d8af746ee66c0fe5ac2bd6  book/img/q1-kjoin-c.png
 82fa55ab60398eff6ffad92146abdd321a6b1469960a71238793703f708d776a  book/img/q1-kmodel-c.png
-c71573b47e81ec1f36da1c55e5c7f7926e2950bf4d4812508b9c7291de0e29a1  book/img/q1-model-c.png
 61808673daa5b4018b184289c6d5312a861fa327217c822d8bc3b7d9f92fb8bd  book/img/q1-pffirst-1.png
 9be6787f29f2a662dff49600738e23169d3b304ee8a1ee67cb86e458dfe3d1e6  book/img/q1-window-c.png
 2b762c89f6b7dea72998570b41caaad745007bacf4ab5f016bb557af207b33f1  book/img/q2-ab-1.png

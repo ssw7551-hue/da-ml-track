@@ -107,8 +107,13 @@ def build(q):
                     i += 1; end = blocks[i].end()
             raw = body[m.start():end]
             if isc and n in t["walk"]:
-                used.add(n); steps = t["walk"][n]
-                g = words(m[1], m[3], seen, " ".join(steps))
+                used.add(n); steps = list(t["walk"][n]); own = []      # 마지막 단계 뒤 '?? 이름 = 뜻 ;; …'는 직접 쓴 풀이
+                if " ?? " in steps[-1]:
+                    steps[-1], w = steps[-1].split(" ?? ", 1)
+                    own = [tuple(x.strip() for x in y.split(" = ", 1)) for y in w.split(" ;; ")]
+                    assert all(len(x) == 2 for x in own), (sid, n)
+                assert "??" not in " ".join(steps), (sid, n)
+                g = own + words(m[1], m[3], seen, " ".join(steps) + " " + " ".join(a for a, _ in own))
                 raw += "\n```walk\n" + "\n".join(steps) + ("\n?? " + " ;; ".join(f"{a} = {b}" for a, b in g) if g else "") + "\n```"
                 stat["walk"] += 1
             elif isc and m[3].count("\n") >= 6: stat["miss"].append(f"{sid}[{n}]")
