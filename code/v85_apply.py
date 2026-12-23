@@ -125,7 +125,7 @@ def build(q):
                     assert all(len(x) == 2 for x in own), (sid, n)
                 assert "??" not in " ".join(steps), (sid, n)
                 g = own + words(m[1], m[3], seen, " ".join(steps) + " " + " ".join(a for a, _ in own))
-                raw += "\n```walk\n" + "\n".join(steps) + ("\n?? " + " ;; ".join(f"{a} = {b}" for a, b in g) if g else "") + "\n```"
+                raw += "\n```walk\n" + "\n".join(steps) + ("\n?? " + " ;; ".join(f"{a} = {b.replace(chr(96), chr(39))}" for a, b in g) if g else "") + "\n```"
                 stat["walk"] += 1
             elif isc and m[3].count("\n") >= 6: stat["miss"].append(f"{sid}[{n}]")
             stash.append(raw); parts.append(body[last:m.start()] + f"\0{len(stash) - 1}\0"); last = end; i += 1

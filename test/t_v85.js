@@ -7,7 +7,7 @@ const MAP = [[/dompurify/, L+'/dompurify-3.1.6/package/dist/purify.min.js'], [/h
 const ids = [], B = {}; for (const q of Q) { const d = JSON.parse(fs.readFileSync(`${SITE}/book/q${q}.json`)); Object.assign(B, d); ids.push(...Object.keys(d)); }
 const M = JSON.parse(fs.readFileSync(`${SITE}/book/methods.json`)).items;
 const scan = p => p.evaluate(() => { document.querySelectorAll('img').forEach(i => i.loading = 'eager'); const raw = []; const w = document.createTreeWalker(document.querySelector('#view'), 4);
-  while (w.nextNode()) { const t = w.currentNode; if (/\*\*|@@[TMC]\d|```|\?\? /.test(t.data) && !t.parentElement.closest('pre,code,script,style,textarea,mjx-container,dt')) raw.push(t.data.slice(0, 60)); }
+  while (w.nextNode()) { const t = w.currentNode; if (/\*\*|@@[TMC]\d|```|\?\? /.test(t.data) && !t.parentElement.closest('pre,code,script,style,textarea,mjx-container,dt')) raw.push(t.data.slice(0, 60)); if (t.data.includes('`') && t.parentElement.closest('dd')) raw.push(t.data.slice(0, 60)); }
   return { over: document.scrollingElement.scrollWidth - innerWidth, raw, walk: document.querySelectorAll('.chap .md > .cwalk, .chap .md .deep > .cwalk').length, intro: document.querySelectorAll('.intro section').length, merr: document.querySelectorAll('mjx-merror,[data-mjx-error]').length }; });
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: W, height: 844 }, deviceScaleFactor: 1 }); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type()==='error' && !/Failed to load/.test(m.text())) errs.push(m.text()); });
