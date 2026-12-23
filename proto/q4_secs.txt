@@ -1,0 +1,577 @@
+##### q4-causal | "리뷰를 남긴 고객이 재구매를 더 한다 → 리뷰 요청을 늘리자". 이 연관이 인과인지, 교란 후보(배송 경험)를 통제하면 어떻게 되는지 봐요.
+d = o.merge(cu, on="customer_id").sort_values("order_purchase_timestamp")
+d["rep"] = d.duplicated("customer_unique_id", keep="first")
+first = d[~d.rep].copy(); again = set(d[d.rep].customer_unique_id)
+first["again"] = first.customer_unique_id.isin(again).astype(int)
+first = first.merge(rv.drop_duplicates("order_id")[["order_id", "review_score"]], on="order_id", how="left")
+first["good"] = (first.review_score >= 4).astype(int); first["late"] = (first.order_delivered_customer_date > first.order_estimated_delivery_date).astype(int)
+print(first.groupby("good").again.mean().round(4).rename({0: "리뷰 3점 이하", 1: "리뷰 4점 이상"}).to_string())
+print(f"late 통제 전 계수 {smf.logit('again ~ good', first).fit(disp=0).params['good']:.3f} | 통제 후 {smf.logit('again ~ good + late', first).fit(disp=0).params['good']:.3f}")
+
+OUT: good
+리뷰 3점 이하    0.0326
+리뷰 4점 이상    0.0340
+late 통제 전 계수 0.042 | 통제 후 0.074
+
+READ: 첫 리뷰가 4점 이상인 고객의 재구매율은 0.0340, 3점 이하는 0.0326으로 차이가 아주 작아요. 배송 지연을 통제하면 계수가 0.042에서 0.074로 바뀌어요. 지연이 리뷰와 재구매 양쪽에 걸친 교란일 수 있다는 신호예요. 이 데이터만으로 '리뷰 요청을 늘리면 재구매가 는다'는 말할 수 없어요.
+
+##### q4-did | 2018년 3월부터 경기·인천에만 무료배송을 했다고 가정한 가상 정책 데이터예요(숨은 효과 +12%). 이중차분으로 효과를 추정해요.
+w = o.merge(cu, on="customer_id").assign(week=lambda d: d.order_purchase_timestamp.dt.to_period("W").dt.start_time)
+w = w[(w.week >= "2017-09-01") & (w.week < "2018-08-27")].groupby(["customer_state", "week"]).size().rename("orders").reset_index()
+w["treated"] = w.customer_state.isin(["경기", "인천"]).astype(int); w["post"] = (w.week >= "2018-03-05").astype(int)
+r = np.random.default_rng(4)
+w.loc[(w.treated == 1) & (w.post == 1), "orders"] = (w.orders * 1.12 + r.normal(0, 3, len(w)))[(w.treated == 1) & (w.post == 1)].round()
+m = smf.ols("np.log(orders) ~ treated * post + C(customer_state) + C(week)", w).fit(cov_type="cluster", cov_kwds={"groups": w.customer_state})
+b = m.params["treated:post"]; lo, hi = m.conf_int().loc["treated:post"]
+print(f"DiD 추정 {np.exp(b) - 1:+.1%} (95% {np.exp(lo) - 1:+.1%} ~ {np.exp(hi) - 1:+.1%}) | 지역 {w.customer_state.nunique()}개, 주 {w.week.nunique()}개")
+
+OUT: DiD 추정 +6.6% (95% -3.1% ~ +17.2%) | 지역 9개, 주 51개
+
+READ: 이중차분 추정은 +6.6%이고 95% 구간은 −3.1% ~ +17.2%예요. 심어 둔 효과(+12%)가 구간 안에 있지만 0도 포함해요. 지역이 9개뿐이고 주별 주문 수가 들쭉날쭉해서 정밀하지 않아요. 결론은 '효과가 있을 수 있으나 확정하려면 기간이나 지역을 더 모아야 한다'예요.
+
+##### q4-psm | 할부(3개월 이상) 결제 고객이 객단가가 더 높은지, 지역·상품 수가 비슷한 사람끼리 짝지어 비교해요(성향점수 가중).
+d = o.merge(cu, on="customer_id").merge(pay[pay.payment_sequential == 1], on="order_id").merge(it.groupby("order_id").size().rename("n_items"), on="order_id")
+d = d[d.payment_type == "credit_card"].assign(treat=lambda x: (x.payment_installments >= 3).astype(int), far=lambda x: x.customer_state.isin(["강원", "제주", "광주"]).astype(int))
+ps = smf.logit("treat ~ n_items + far + C(customer_state)", d).fit(disp=0).predict(d)
+wgt = np.where(d.treat == 1, 1 / ps, 1 / (1 - ps))
+naive = d.groupby("treat").payment_value.mean(); ipw = d.assign(w=wgt).groupby("treat").apply(lambda g: np.average(g.payment_value, weights=g.w))
+print(f"단순 차이 {naive[1] - naive[0]:+.2f} | 성향점수 가중 차이 {ipw[1] - ipw[0]:+.2f} | 성향점수 범위 {ps.min():.2f} ~ {ps.max():.2f}")
+
+OUT: 단순 차이 +0.31 | 성향점수 가중 차이 +1.18 | 성향점수 범위 0.33 ~ 0.37
+
+READ: 성향점수 범위가 0.33 ~ 0.37로 좁아요. 상품 수·지역으로는 누가 할부를 쓰는지 거의 예측되지 않는다는 뜻이에요. 단순 차이 +0.31과 가중 차이 +1.18이 다른 건 작은 가중치 차이에도 결과가 흔들린다는 신호예요. 관측되지 않은 교란(소득 등)은 이 방법으로 막을 수 없어요.
+
+##### q4-rdd | 가상 정책: 주문 금액 150 이상이면 무료배송. 150 바로 위·아래 주문의 리뷰 점수를 비교해 무료배송 효과를 봐요(숨은 효과 +0.15점).
+d = o.merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id").merge(rv.drop_duplicates("order_id"), on="order_id")
+r = np.random.default_rng(8); d["x"] = d.payment_value - 150
+d["score"] = d.review_score + 0.15 * (d.x >= 0) + r.normal(0, 0.01, len(d))
+for h in (20, 40, 80):
+    s = d[d.x.abs() <= h]; m = smf.ols("score ~ I(x >= 0) * x", s).fit()
+    print(f"대역폭 ±{h:3d} | n {len(s):5d} | 효과 {m.params['I(x >= 0)[T.True]']:+.3f} (SE {m.bse['I(x >= 0)[T.True]']:.3f})")
+
+OUT: 대역폭 ± 20 | n  1933 | 효과 +0.221 (SE 0.078)
+대역폭 ± 40 | n  3867 | 효과 +0.199 (SE 0.057)
+대역폭 ± 80 | n 11015 | 효과 +0.102 (SE 0.041)
+
+READ: 대역폭 ±20에서 +0.221, ±40에서 +0.199, ±80에서 +0.102예요. 심어 둔 효과는 +0.15예요. 대역폭을 넓히면 표본은 늘지만, 경계에서 먼 주문까지 섞여 추정이 달라져요. 그래서 RDD는 대역폭 여러 개의 결과를 함께 보고해요.
+
+##### q4-synth | 무료배송을 경기 한 곳만 했다고 하면, 다른 지역을 섞어 '경기의 쌍둥이'를 만들어 비교해요(합성 대조군).
+w = o.merge(cu, on="customer_id").assign(week=lambda d: d.order_purchase_timestamp.dt.to_period("W").dt.start_time)
+w = w[(w.week >= "2017-09-01") & (w.week < "2018-08-27")].groupby(["customer_state", "week"]).size().rename("orders").reset_index()
+w["treated"] = w.customer_state.isin(["경기", "인천"]).astype(int); w["post"] = (w.week >= "2018-03-05").astype(int)
+r = np.random.default_rng(4)
+w.loc[(w.treated == 1) & (w.post == 1), "orders"] = (w.orders * 1.12 + r.normal(0, 3, len(w)))[(w.treated == 1) & (w.post == 1)].round()
+P = w.pivot(index="week", columns="customer_state", values="orders"); pre = P.index < "2018-03-05"
+donors = [s for s in P.columns if s not in ("경기", "인천")]
+wt, _ = nnls(P.loc[pre, donors].values, P.loc[pre, "경기"].values)
+synth = P[donors].values @ wt
+gap = P["경기"] - synth
+print("가중치:", {d: round(float(v), 2) for d, v in zip(donors, wt) if v > 0.01}, "| 합", round(float(wt.sum()), 2))
+print(f"사전 기간 평균 오차 {gap[pre].mean():+.1f}건 | 사후 평균 차이 {gap[~pre].mean():+.1f}건 ({gap[~pre].mean() / synth[~pre].mean():+.1%})")
+
+OUT: 가중치: {'광주': 1.11, '대구': 0.36, '대전': 1.15, '부산': 0.39, '서울': 0.26, '제주': 0.34} | 합 3.61
+사전 기간 평균 오차 -0.7건 | 사후 평균 차이 +8.8건 (+10.3%)
+
+READ: 사전 기간 평균 오차가 −0.7건으로 합성 경기가 실제 경기를 잘 따라가요. 사후에는 실제가 +8.8건(+10.3%) 높아요. 심어 둔 +12%와 가까워요. 가중치 합이 3.61인 건 경기가 다른 지역보다 훨씬 커서 규모를 맞춘 거예요. 비율로 정규화하는 방식도 함께 검토해요.
+
+##### q4-uplift | 가상 쿠폰 실험: 쿠폰이 재구매를 늘리는 정도가 '최근에 산 고객'에게서 더 크도록 심어 두고, T-러너로 누구에게 줄지 골라요.
+r = np.random.default_rng(11); n = 20000
+x = pd.DataFrame({"recency": r.integers(1, 365, n), "spent": r.gamma(2, 50, n)}); t = r.integers(0, 2, n)
+base = 0.05 + 0.04 * (x.recency < 90); lift = 0.06 * (x.recency < 90) + 0.005
+y = (r.random(n) < base + t * lift).astype(int)
+m1 = HistGradientBoostingClassifier(random_state=0).fit(x[t == 1], y[t == 1]); m0 = HistGradientBoostingClassifier(random_state=0).fit(x[t == 0], y[t == 0])
+u = m1.predict_proba(x)[:, 1] - m0.predict_proba(x)[:, 1]; top = u >= np.quantile(u, 0.7)
+print(f"상위 30%의 실제 효과 {y[top & (t == 1)].mean() - y[top & (t == 0)].mean():+.3f} | 나머지 {y[~top & (t == 1)].mean() - y[~top & (t == 0)].mean():+.3f} | 상위 30% 중 최근 고객 비율 {(x.recency[top] < 90).mean():.2f}")
+
+OUT: 상위 30%의 실제 효과 +0.142 | 나머지 -0.029 | 상위 30% 중 최근 고객 비율 0.62
+
+READ: T-러너가 고른 상위 30%에서는 쿠폰 효과가 +0.142인데 나머지는 −0.029로 사실상 0이에요. 상위 30% 중 62%가 최근 고객이에요. 심어 둔 '최근 고객에게 더 효과적'을 찾아냈어요. 쿠폰을 상위 30%에만 주면 같은 예산으로 효과를 크게 늘릴 수 있어요.
+
+##### q4-survey | 배송 만족도 설문 5문항(1~5점)을 가상으로 만들고, 문항들이 같은 것을 재는지 크론바흐 알파로 확인해요.
+r = np.random.default_rng(3); n = 600
+true = r.normal(0, 1, n)                                              # 숨은 '배송 만족' 수준
+items = pd.DataFrame({f"Q{k}": np.clip(np.round(3 + 0.9 * true + r.normal(0, 0.8, n)), 1, 5) for k in range(1, 5)})
+items["Q5"] = np.clip(np.round(3 + r.normal(0, 1, n)), 1, 5)            # 엉뚱한 것을 재는 문항
+def alpha(df): k = df.shape[1]; return k / (k - 1) * (1 - df.var().sum() / df.sum(axis=1).var())
+print(f"5문항 알파 {alpha(items):.3f} | Q5 빼면 {alpha(items.drop(columns='Q5')):.3f}")
+print("문항-총점 상관:", items.apply(lambda s: s.corr(items.drop(columns=s.name).sum(axis=1))).round(2).to_dict())
+
+OUT: 5문항 알파 0.699 | Q5 빼면 0.799
+문항-총점 상관: {'Q1': 0.59, 'Q2': 0.58, 'Q3': 0.55, 'Q4': 0.59, 'Q5': 0.01}
+
+READ: 5문항 알파는 0.699인데 Q5를 빼면 0.799로 올라요. Q5의 문항-총점 상관은 0.01로, 다른 것을 재고 있어요. 척도를 만들 땐 이렇게 문항마다 기여를 확인하고, 엉뚱한 문항은 빼거나 고쳐요.
+
+##### q3-ts | 다음 4주 주간 주문 수를 예측해요. 계절 Naive(지난주와 같음)와 ETS를 같은 기간에 비교해요.
+s = o.set_index("order_purchase_timestamp").resample("W").size()["2017-01-01":"2018-08-26"]
+tr, te = s[:-4], s[-4:]
+naive = np.repeat(tr.iloc[-1], 4); ets = ExponentialSmoothing(tr, trend="add").fit().forecast(4)
+mae = lambda p: np.mean(np.abs(te.values - np.asarray(p)))
+print(f"실제 {te.values.tolist()}"); print(f"Naive MAE {mae(naive):.1f} | ETS(추세) MAE {mae(ets):.1f} | ETS 예측 {np.round(ets.values).astype(int).tolist()}")
+
+OUT: 실제 [366, 360, 348, 354]
+Naive MAE 20.0 | ETS(추세) MAE 9.2 | ETS 예측 [352, 355, 358, 361]
+
+READ: 마지막 4주를 '지난주 그대로'로 예측하면 MAE 20.0, 추세 ETS는 9.2로 절반 이하예요. 이 기간엔 주문이 꾸준히 늘어서 추세를 잡는 모형이 이겼어요. 기준선을 먼저 세워야 ETS가 '얼마나' 나은지 말할 수 있어요.
+
+##### q3-surv | "첫 구매 뒤 재구매까지의 시간"은 아직 다시 사지 않은 고객(중도절단)이 대부분이에요. 카플란-마이어로 지역별 재구매 곡선을 봐요.
+oc = o.merge(cu, on="customer_id").merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id")
+c = oc.groupby("customer_unique_id").agg(first=("order_purchase_timestamp", "min"), last=("order_purchase_timestamp", "max"),
+        n=("order_id", "size"), money=("payment_value", "sum"), state=("customer_state", "first")).reset_index()
+c["far"] = c.state.isin(["강원", "제주", "광주"]).astype(int)
+end = pd.Timestamp("2018-09-01")
+oo = oc.sort_values("order_purchase_timestamp").assign(k=lambda d: d.groupby("customer_unique_id").cumcount())
+second = oo[oo.k == 1].set_index("customer_unique_id").order_purchase_timestamp            # 두 번째 구매 시각
+c["event"] = c.customer_unique_id.isin(second.index).astype(int)
+c["t"] = np.where(c.event == 1, (c.customer_unique_id.map(second) - c["first"]).dt.days, (end - c["first"]).dt.days).clip(1)
+for g, s in c.groupby("far"):
+    sf = SurvfuncRight(s.t, s.event); print(f"{'먼 지역' if g else '가까운 지역'}: 180일 안 재구매 {1 - sf.surv_prob[np.searchsorted(sf.surv_times, 180) - 1]:.3%} (n={len(s)})")
+
+OUT: 가까운 지역: 180일 안 재구매 3.735% (n=17006)
+먼 지역: 180일 안 재구매 3.072% (n=2624)
+
+READ: 첫 구매 후 180일 안 재구매율은 가까운 지역 3.735%, 먼 지역 3.072%예요. 아직 관측 기간이 짧은 고객(중도절단)도 버리지 않고 계산했어요. 단순히 '재구매한 사람 / 전체'로 하면 최근 고객 때문에 재구매율이 낮게 나와요.
+
+##### q3-anom | 일별 주문 수에서 이상한 날을 찾아요. 전날 대비가 아니라 '같은 요일 평소 대비' 잔차로 봐요.
+d = o.set_index("order_purchase_timestamp").resample("D").size()["2018-01-01":"2018-08-31"].rename("n").to_frame()
+d["dow"] = d.index.dayofweek; d["base"] = d.groupby("dow").n.transform(lambda s: s.rolling(4, min_periods=2).median().shift(1))
+d["z"] = (d.n - d.base) / d.n.std()
+naive = (d.n.pct_change().abs() > 0.3).sum()
+print(f"전날 대비 ±30% 경보 {naive}일 | 같은 요일 기준 |z|>2.5 경보 {(d.z.abs() > 2.5).sum()}일"); print(d[d.z.abs() > 2.5][["n", "base", "z"]].round(1).head(5))
+
+OUT: 전날 대비 ±30% 경보 39일 | 같은 요일 기준 |z|>2.5 경보 3일
+                           n  base    z
+order_purchase_timestamp               
+2018-05-14                66  42.0  2.9
+2018-08-14                66  41.0  3.0
+2018-08-31                 0  53.0 -6.4
+
+READ: '전날 대비 ±30%'로 경보를 내면 8개월에 39일이나 울려요. 같은 요일의 평소 수준과 비교하면 3일로 줄어요. 그중 2018-08-31의 0건은 수집이 끊긴 날이라 실제 이상이 아니라 데이터 문제예요. 경보가 울리면 데이터 문제인지부터 확인해요.
+
+##### q4-rfm | 고객을 최근성(R)·빈도(F)·금액(M) 점수로 나눠 세그먼트별 규모와 매출 비중을 봐요.
+oc = o.merge(cu, on="customer_id").merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id")
+c = oc.groupby("customer_unique_id").agg(first=("order_purchase_timestamp", "min"), last=("order_purchase_timestamp", "max"),
+        n=("order_id", "size"), money=("payment_value", "sum"), state=("customer_state", "first")).reset_index()
+c["far"] = c.state.isin(["강원", "제주", "광주"]).astype(int)
+ref = pd.Timestamp("2018-09-01")
+c["R"] = pd.qcut((ref - c["last"]).dt.days, 4, labels=[4, 3, 2, 1]).astype(int)
+c["F"] = np.where(c.n > 1, 4, 1); c["M"] = pd.qcut(c.money, 4, labels=[1, 2, 3, 4]).astype(int)
+c["seg"] = np.select([(c.R >= 3) & (c.M >= 3), c.F == 4, c.R <= 2], ["최근·고액", "재구매", "이탈 위험"], "일반")
+s = c.groupby("seg").agg(고객=("customer_unique_id", "size"), 매출=("money", "sum")); s["매출비중"] = (s.매출 / s.매출.sum()).round(3)
+print(s.sort_values("매출", ascending=False))
+
+OUT:            고객        매출  매출비중
+seg                                  
+이탈 위험  9501  1033913.50     0.465
+최근·고액  4937   839827.94     0.378
+일반       4877   279264.25     0.126
+재구매      315    71329.20     0.032
+
+READ: '이탈 위험' 세그먼트가 고객 9,501명, 매출 비중 0.465로 가장 커요. 재구매 고객은 315명(매출 0.032)뿐이에요. 이 사업은 재구매보다 신규 획득으로 매출을 만드는 구조라, RFM 세그먼트별 액션도 '재활성화' 중심으로 잡아요.
+
+##### q4-cluster | 고객을 금액·빈도·최근성으로 k-means 군집화하고, k를 실루엣으로 고른 뒤 군집에 이름을 붙여요.
+oc = o.merge(cu, on="customer_id").merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id")
+c = oc.groupby("customer_unique_id").agg(first=("order_purchase_timestamp", "min"), last=("order_purchase_timestamp", "max"),
+        n=("order_id", "size"), money=("payment_value", "sum"), state=("customer_state", "first")).reset_index()
+c["far"] = c.state.isin(["강원", "제주", "광주"]).astype(int)
+X = StandardScaler().fit_transform(np.c_[np.log1p(c.money), c.n, (pd.Timestamp("2018-09-01") - c["last"]).dt.days])
+sub = np.random.default_rng(0).choice(len(X), 4000, replace=False)
+for k in (2, 3, 4, 5): print(f"k={k} 실루엣 {silhouette_score(X[sub], KMeans(k, n_init=5, random_state=0).fit_predict(X[sub])):.3f}")
+c["k"] = KMeans(3, n_init=5, random_state=0).fit_predict(X)
+print(c.groupby("k").agg(고객=("n", "size"), 평균금액=("money", "mean"), 재구매율=("n", lambda s: (s > 1).mean())).round(3))
+
+OUT: k=2 실루엣 0.325
+k=3 실루엣 0.360
+k=4 실루엣 0.392
+k=5 실루엣 0.394
+    고객  평균금액  재구매율
+k                           
+0  11463   113.675       0.0
+1   7512   102.757       0.0
+2    655   228.048       1.0
+
+READ: 실루엣은 k=4(0.392), k=5(0.394)가 k=3(0.360)보다 조금 높아요. 하지만 k=3 결과가 '일반 고액', '일반 소액', '재구매(655명, 평균 228)'로 이름 붙이기 쉬워 k=3을 골랐어요. 군집 수는 지표와 해석 가능성을 함께 보고 정해요.
+
+##### q4-report | 한 장 보고서의 '근거 숫자 3개'를 코드로 뽑아 문장 틀에 그대로 넣어요. 숫자와 문장이 어긋나지 않게 하는 방법이에요.
+d = o.merge(rv.drop_duplicates("order_id"), on="order_id")
+late = d.order_delivered_customer_date > d.order_estimated_delivery_date + pd.Timedelta(days=1)
+a, b = d.review_score[late].mean(), d.review_score[~late & d.order_delivered_customer_date.notna()].mean()
+share = late.mean(); low_late = ((d.review_score <= 2) & late).sum() / (d.review_score <= 2).sum()
+print(f"결론: 약속보다 늦은 배송이 낮은 리뷰의 가장 큰 원인 후보예요.")
+print(f"근거 ① 늦은 주문 비율 {share:.1%} ② 늦으면 평균 리뷰 {a:.2f}, 제때면 {b:.2f} ③ 1~2점 리뷰의 {low_late:.0%}가 늦은 주문")
+
+OUT: 결론: 약속보다 늦은 배송이 낮은 리뷰의 가장 큰 원인 후보예요.
+근거 ① 늦은 주문 비율 14.1% ② 늦으면 평균 리뷰 3.58, 제때면 4.21 ③ 1~2점 리뷰의 41%가 늦은 주문
+
+READ: 근거 숫자 세 개(늦은 주문 14.1%, 리뷰 3.58 vs 4.21, 저점 리뷰의 41%가 지연)를 코드에서 문장으로 바로 넣었어요. 숫자를 손으로 옮기지 않아야 보고서와 분석이 어긋나지 않아요.
+
+##### q4-text | 가상 리뷰 문장에서 TF-IDF로 '저점 리뷰에 유독 많은 단어'를 뽑아요.
+r = np.random.default_rng(1)
+good = ["배송 빨라요", "포장 꼼꼼해요", "가격 대비 좋아요", "색상 예뻐요"]; bad = ["배송 너무 늦어요", "포장 찢어졌어요", "사이즈 안 맞아요", "환불 요청했어요"]
+y = (r.random(3000) < 0.2).astype(int)
+docs = [" ".join(r.choice(bad if t else good, 2)) + " " + r.choice(["이번", "그냥", "정말"]) for t in y]
+V = TfidfVectorizer(token_pattern=r"\S+"); X = V.fit_transform(docs)
+diff = np.asarray(X[y == 1].mean(0) - X[y == 0].mean(0)).ravel()
+print("저점 쪽 단어:", [V.get_feature_names_out()[i] for i in diff.argsort()[::-1][:5]]); print("고점 쪽 단어:", [V.get_feature_names_out()[i] for i in diff.argsort()[:5]])
+
+OUT: 저점 쪽 단어: ['찢어졌어요', '맞아요', '안', '사이즈', '너무']
+고점 쪽 단어: ['꼼꼼해요', '색상', '예뻐요', '빨라요', '대비']
+
+READ: 저점 리뷰 쪽 단어는 '찢어졌어요', '사이즈', '너무' 같은 불만 표현이고, 고점 쪽은 '꼼꼼해요', '예뻐요', '빨라요'예요. TF-IDF 평균 차이만으로도 불만 주제를 빠르게 찾을 수 있어요. '안'처럼 뜻이 뒤집히는 단어는 단어 하나만 보면 놓쳐요(6권 텍스트 지형도).
+
+##### q4-qual | 고객 문의 300건을 두 사람이 '배송·상품·결제' 코드로 나눴다고 가정하고, 일치도(Cohen's kappa)를 재요.
+r = np.random.default_rng(2); true = r.choice(["배송", "상품", "결제"], 300, p=[.5, .3, .2])
+a = np.where(r.random(300) < 0.9, true, r.choice(["배송", "상품", "결제"], 300)); b = np.where(r.random(300) < 0.8, true, r.choice(["배송", "상품", "결제"], 300))
+print(f"단순 일치율 {(a == b).mean():.3f} | Cohen's kappa {cohen_kappa_score(a, b):.3f}"); print(pd.crosstab(a, b, rownames=["코더 A"], colnames=["코더 B"]))
+
+OUT: 단순 일치율 0.763 | Cohen's kappa 0.616
+코더 B  결제  배송  상품
+코더 A                  
+결제      39    15    11
+배송      14   125     9
+상품       3    19    65
+
+READ: 단순 일치율은 0.763이지만, 우연히 일치할 몫을 뺀 kappa는 0.616이에요. 표를 보면 배송/결제를 헷갈린 경우가 가장 많아요(15건, 14건). 코드북의 '배송'과 '결제' 정의를 더 분명히 하고 다시 코딩해요.
+
+##### q4-ltv | 최근성·빈도가 같아도 '언제 마지막으로 샀나'에 따라 미래 가치가 다르다는 BG/NBD의 직관을, 실제 재구매 결과로 확인해요.
+oc = o.merge(cu, on="customer_id").merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id")
+c = oc.groupby("customer_unique_id").agg(first=("order_purchase_timestamp", "min"), last=("order_purchase_timestamp", "max"),
+        n=("order_id", "size"), money=("payment_value", "sum"), state=("customer_state", "first")).reset_index()
+c["far"] = c.state.isin(["강원", "제주", "광주"]).astype(int)
+cut = pd.Timestamp("2018-03-01")
+past = oc[oc.order_purchase_timestamp < cut].groupby("customer_unique_id").order_purchase_timestamp.agg(["min", "max", "size"])
+fut = oc[oc.order_purchase_timestamp >= cut].groupby("customer_unique_id").size()
+past["future"] = fut.reindex(past.index).fillna(0) > 0
+past["최근성"] = pd.cut((cut - past["max"]).dt.days, [0, 60, 180, 800], labels=["60일 이내", "60~180일", "180일 넘음"])
+print(past.groupby(["최근성", past["size"] > 1], observed=True).future.agg(["size", "mean"]).round(4))
+
+OUT:                   size    mean
+최근성     size               
+60일 이내  False  2135  0.0225
+           True     74  0.0405
+60~180일   False  4077  0.0066
+           True    154  0.0065
+180일 넘음 False  5125  0.0021
+           True    151  0.0132
+
+READ: 마지막 구매가 60일 이내인 고객은 재구매율이 0.0225(두 번 이상 산 사람은 0.0405)인데, 180일이 넘으면 0.0021로 떨어져요. 같은 '구매 횟수'라도 최근성에 따라 미래 가치가 10배 넘게 달라요. BG/NBD가 최근성과 빈도를 함께 쓰는 이유예요.
+
+##### q4-attr | 가상 채널 경로 데이터에서 마지막 클릭 기준과 균등 배분 기준의 채널 기여가 얼마나 다른지 비교해요.
+r = np.random.default_rng(6); ch = ["검색광고", "SNS", "이메일", "직접방문"]
+paths = [list(r.choice(ch, r.integers(1, 4), p=[.3, .35, .15, .2])) + (["직접방문"] if r.random() < .5 else []) for _ in range(5000)]
+last = pd.Series([p[-1] for p in paths]).value_counts(normalize=True)
+even = pd.Series(np.concatenate([[1 / len(p)] * len(p) for p in paths]), index=np.concatenate(paths)).groupby(level=0).sum() / len(paths)
+print(pd.DataFrame({"마지막 클릭": last, "균등 배분": even}).round(3))
+
+OUT:           마지막 클릭  균등 배분
+SNS             0.177      0.294
+검색광고        0.146      0.241
+이메일          0.071      0.120
+직접방문        0.606      0.346
+
+READ: 마지막 클릭 기준으로는 직접방문이 0.606을 가져가지만, 균등 배분하면 0.346으로 줄고 SNS(0.177 → 0.294)와 검색광고(0.146 → 0.241)가 커져요. 기준만 바꿔도 예산 배분 결론이 달라져요. 그래서 실험이나 MMM으로 보완해요.
+
+##### q4-case | 케이스 면접 "8월 매출이 왜 늘었나"를 데이터로 3단 분해(지역 × 주문 수 × 객단가)해서 답의 뼈대를 만들어요.
+d = o.merge(cu, on="customer_id").merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id")
+d["m"] = d.order_purchase_timestamp.dt.to_period("M"); d = d[d.m.isin([pd.Period("2018-07"), pd.Period("2018-08")])]
+t = d.groupby(["customer_state", "m"]).payment_value.agg(["size", "sum"]).unstack()
+t["매출 증감"] = t[("sum", pd.Period("2018-08"))] - t[("sum", pd.Period("2018-07"))]
+t["주문 증감"] = t[("size", pd.Period("2018-08"))] - t[("size", pd.Period("2018-07"))]
+out = t[["매출 증감", "주문 증감"]].droplevel(1, axis=1).sort_values("매출 증감", ascending=False)
+print(out.round(0)); print(f"상위 2개 지역이 전체 증가의 {out['매출 증감'].head(2).sum() / out['매출 증감'].sum():.0%}")
+
+OUT:                 매출 증감  주문 증감
+customer_state                      
+서울               5573.0         13
+인천               5062.0         39
+경기               4700.0         45
+부산               2566.0         -5
+대전               1441.0         22
+제주               1362.0          8
+대구               -811.0         -1
+광주              -1603.0          0
+강원              -2146.0         -8
+상위 2개 지역이 전체 증가의 66
+READ: 8월 매출 증가는 서울·인천·경기가 이끌었고, 상위 2개 지역이 전체 증가의 66%예요. 서울은 주문이 13건만 늘었는데 매출은 가장 많이 늘어서, 서울은 객단가, 인천·경기는 주문 수 쪽이에요. 면접 답의 뼈대는 '어디서(지역) → 무엇이(주문 수 vs 객단가)'예요.
+
+##### q4-llm | LLM이 분류한 리뷰 라벨을 그대로 쓰기 전에, 사람 라벨 200건과의 일치도와 오류 유형을 먼저 재요(가상 라벨).
+r = np.random.default_rng(7); human = r.choice(["배송", "품질", "기타"], 200, p=[.45, .35, .2])
+llm = np.where(r.random(200) < .85, human, np.where(human == "기타", "품질", "기타"))   # 기타를 품질로 자주 헷갈림
+print(f"kappa {cohen_kappa_score(human, llm):.3f}"); print(pd.crosstab(human, llm, rownames=["사람"], colnames=["LLM"]))
+
+OUT: kappa 0.788
+LLM   기타  배송  품질
+사람                  
+기타    38     0     6
+배송    17    71     0
+품질     5     0    63
+
+READ: kappa 0.788로 꽤 높지만, 표를 보면 사람이 '배송'이라고 한 17건을 LLM이 '기타'로 분류했어요. 전체 일치도만 보면 이 체계적 오류를 놓쳐요. 오류가 몰린 범주는 프롬프트에 예시를 넣거나 사람이 검토해요.
+
+##### q4-spark | 같은 집계를 DuckDB의 '지연 실행(관계 객체)'으로 짜 보고, 실행 계획에서 필터가 먼저 내려가는지 확인해요. Spark의 사고방식과 같아요.
+rel = duckdb.sql("SELECT * FROM o").filter("order_status = 'delivered'").aggregate("date_trunc('month', order_purchase_timestamp) AS m, COUNT(*) AS n", "m")
+plan = duckdb.sql("EXPLAIN " + rel.sql_query()).df().iloc[0, 1]
+print("필터가 스캔에 붙었나:", "Filters" in plan or "FILTER" in plan.upper()); print(rel.order("m DESC").limit(3).df().to_string(index=False))
+
+OUT: 필터가 스캔에 붙었나: True
+         m    n
+2018-08-01 1487
+2018-07-01 1379
+2018-06-01 1312
+
+READ: 실행 계획에서 필터가 스캔 단계로 내려간 게 확인돼요(True). 지연 실행은 '무엇을 할지'를 먼저 모아 두고, 실행할 때 필터를 앞으로 당겨 읽는 양을 줄여요. Spark의 좁은 변환·넓은 변환도 같은 원리예요.
+
+##### q4-dbt | dbt의 '모델 = SELECT 하나 + 테스트'를 흉내 내요. 주문 집계 모델을 만들고 unique·not_null·관계 테스트를 돌려요.
+duckdb.sql("CREATE OR REPLACE VIEW stg_orders AS SELECT order_id, customer_id, order_status, order_purchase_timestamp FROM o")
+duckdb.sql("CREATE OR REPLACE VIEW fct_reviews AS SELECT order_id, review_id, review_score FROM rv")
+tests = {"stg_orders.order_id unique": "SELECT COUNT(*) - COUNT(DISTINCT order_id) FROM stg_orders",
+         "fct_reviews.review_id unique": "SELECT COUNT(*) - COUNT(DISTINCT review_id) FROM fct_reviews",
+         "fct_reviews.order_id → stg_orders": "SELECT COUNT(*) FROM fct_reviews f LEFT JOIN stg_orders s USING (order_id) WHERE s.order_id IS NULL"}
+for name, q in tests.items(): n = duckdb.sql(q).fetchall()[0][0]; print(f"{'PASS' if n == 0 else 'FAIL'} {name} ({n}건)")
+
+OUT: PASS stg_orders.order_id unique (0건)
+FAIL fct_reviews.review_id unique (30건)
+PASS fct_reviews.order_id → stg_orders (0건)
+
+READ: 주문 키는 유일하고 관계도 깨지지 않았지만, `review_id` 유일성 테스트가 30건으로 실패해요. dbt에서는 이 테스트가 실패하면 다음 모델이 만들어지지 않게 막아요. 데이터 문제를 대시보드에 나가기 전에 잡는 장치예요.
+
+##### q4-intake | 요청 "이탈 고객 분석해 줘"를 범위 합의서로 바꾼 뒤, 합의한 정의로 '이탈' 규모부터 재요.
+oc = o.merge(cu, on="customer_id").merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id")
+c = oc.groupby("customer_unique_id").agg(first=("order_purchase_timestamp", "min"), last=("order_purchase_timestamp", "max"),
+        n=("order_id", "size"), money=("payment_value", "sum"), state=("customer_state", "first")).reset_index()
+c["far"] = c.state.isin(["강원", "제주", "광주"]).astype(int)
+scope = "이탈 = 마지막 구매 후 180일 넘게 재구매 없음(2018-09-01 기준) · 대상 = 2017년 첫 구매 고객 · 결과물 = 이탈 규모와 지역 차이 한 장"
+print(scope)
+s = c[(c["first"] >= "2017-01-01") & (c["first"] < "2018-01-01")].assign(churn=lambda d: (pd.Timestamp("2018-09-01") - d["last"]).dt.days > 180)
+print(f"대상 {len(s):,}명 | 이탈 {s.churn.mean():.1%}"); print(s.groupby("state").churn.mean().round(3).sort_values().to_string())
+
+OUT: 이탈 = 마지막 구매 후 180일 넘게 재구매 없음(2018-09-01 기준) · 대상 = 2017년 첫 구매 고객 · 결과물 = 이탈 규모와 지역 차이 한 장
+대상 8,911명 | 이탈 99.5%
+state
+부산    0.992
+강원    0.993
+대전    0.994
+경기    0.994
+서울    0.995
+대구    0.997
+인천    0.999
+광주    1.000
+제주    1.000
+
+READ: 합의한 정의로 재면 2017년 첫 구매 고객 8,911명 중 99.5%가 '이탈'이에요. 재구매 자체가 드문 사업이라 이 정의로는 거의 모두가 이탈이에요. 정의가 결정을 돕지 못하니, 요청자와 정의를 다시 합의해요(예: '첫 구매 후 90일 안 재구매 여부').
+
+##### q4-tsml | 주간 주문 수를 lag 피처 + 부스팅으로 예측하고, 4주 롤링 백테스트로 계절 Naive와 비교해요.
+s = o.set_index("order_purchase_timestamp").resample("W").size()["2016-10-01":"2018-08-26"].rename("y").to_frame()
+for k in (1, 2, 4): s[f"lag{k}"] = s.y.shift(k)
+s["diff"] = s.y - s.lag1; s = s.dropna(); f = ["lag1", "lag2", "lag4"]
+err_m, err_n = [], []
+for i in range(len(s) - 12, len(s)):
+    tr = s.iloc[:i]; m = HistGradientBoostingRegressor(max_depth=2, random_state=0).fit(tr[f], tr.y - tr.lag1)
+    err_m.append(abs(s.y.iloc[i] - (s.lag1.iloc[i] + m.predict(s[f].iloc[[i]])[0]))); err_n.append(abs(s.y.iloc[i] - s.lag1.iloc[i]))
+print(f"최근 12주 1주 앞 예측 MAE: 부스팅(변화 예측) {np.mean(err_m):.1f} | Naive {np.mean(err_n):.1f}")
+
+OUT: 최근 12주 1주 앞 예측 MAE: 부스팅(변화 예측) 21.4 | Naive 20.2
+
+READ: 최근 12주 1주 앞 예측에서 부스팅 MAE는 21.4로 Naive(20.2)보다 오히려 나빠요. 주간 데이터가 100주 남짓이라 복잡한 모형이 배울 게 적어요. 기준선을 못 이기면 기준선을 써요.
+
+##### q4-pubdata | 시도별 인구(가상 공공데이터)를 붙여 '인구 1만 명당 주문 수'를 만들고, 결합 전후 행 수와 키 일치를 확인해요.
+pop = pd.DataFrame({"시도": ["서울", "경기", "부산", "인천", "대구", "대전", "광주", "강원", "제주", "세종"], "인구_만": [940, 1360, 330, 300, 237, 145, 142, 153, 67, 39]})
+d = o.merge(cu, on="customer_id").groupby("customer_state").size().rename("orders").reset_index()
+j = d.merge(pop, left_on="customer_state", right_on="시도", how="outer", indicator=True)
+print(j._merge.value_counts().to_dict()); j = j[j._merge == "both"]
+print(j.assign(만명당=lambda x: (x.orders / x.인구_만).round(2)).sort_values("만명당", ascending=False)[["시도", "orders", "인구_만", "만명당"]].to_string(index=False))
+
+OUT: {'both': 9, 'right_only': 1, 'left_only': 0}
+시도  orders  인구_만  만명당
+제주   655.0       67    9.78
+대전  1246.0      145    8.59
+광주  1032.0      142    7.27
+강원  1036.0      153    6.77
+서울  6089.0      940    6.48
+대구  1418.0      237    5.98
+부산  1817.0      330    5.51
+인천  1645.0      300    5.48
+경기  5530.0     1360    4.07
+
+READ: 결합 결과 9개 시도는 짝을 찾았고, '세종'은 주문 데이터에 없어 공공데이터 쪽에만 남았어요. 인구 1만 명당 주문은 제주 9.78, 대전 8.59가 높고 경기 4.07이 가장 낮아요. 절대 주문 수(경기 5,530)와 순위가 거꾸로예요. 결합 전후 짝 개수를 꼭 확인해요.
+
+##### q4-story | '늦은 배송 절반 줄이기'를 제안할 때 영향을 곱셈 사슬로 추정하고 민감도를 붙여요.
+d = o.merge(rv.drop_duplicates("order_id"), on="order_id")
+late = d.order_delivered_customer_date > d.order_estimated_delivery_date + pd.Timedelta(days=1)
+monthly = o[o.order_purchase_timestamp >= "2018-06-01"].shape[0] / 3
+gap = d.review_score[~late].mean() - d.review_score[late].mean()
+for cut in (0.3, 0.5, 0.7):
+    fixed = monthly * late.mean() * cut
+    print(f"지연 {cut:.0%} 감소 → 월 {fixed:.0f}건 개선 × 점수 차이 {gap:.2f} → 전체 평균 리뷰 +{fixed * gap / monthly:.3f}점")
+
+OUT: 지연 30% 감소 → 월 61건 개선 × 점수 차이 0.58 → 전체 평균 리뷰 +0.025점
+지연 50% 감소 → 월 102건 개선 × 점수 차이 0.58 → 전체 평균 리뷰 +0.041점
+지연 70% 감소 → 월 142건 개선 × 점수 차이 0.58 → 전체 평균 리뷰 +0.058점
+
+READ: 지연을 절반 줄이면 월 102건이 개선되고, 점수 차이 0.58을 곱하면 전체 평균 리뷰가 +0.041점 올라요. 30%와 70%로 바꿔 민감도를 함께 보여 주면, 숫자 하나에 기대지 않고 범위로 효과를 말할 수 있어요.
+
+##### q4-score | 스코어카드의 첫 단계인 WoE·IV를 DA마켓 '저점 리뷰'에 적용해, 어떤 변수가 불만을 잘 가르는지 순위를 매겨요.
+d = o.merge(rv.drop_duplicates("order_id"), on="order_id").merge(it.groupby("order_id").size().rename("n_items"), on="order_id")
+d["bad"] = (d.review_score <= 2).astype(int); d["late"] = (d.order_delivered_customer_date - d.order_estimated_delivery_date).dt.days.fillna(0)
+def iv(x, bins):
+    g = d.groupby(pd.cut(x, bins), observed=True).bad.agg(["sum", "size"]); g["good"] = g["size"] - g["sum"]
+    pb, pg = g["sum"] / g["sum"].sum(), g.good / g.good.sum(); return ((pg - pb) * np.log(pg / pb)).sum()
+print(f"IV 지연일수 {iv(d.late, [-99, -5, 0, 5, 10, 99]):.3f} | IV 상품 수 {iv(d.n_items, [0, 1, 2, 9]):.3f}")
+
+OUT: IV 지연일수 0.948 | IV 상품 수 0.048
+
+READ: 지연 일수의 IV는 0.948로 매우 강하고(0.3 넘으면 강함), 상품 수는 0.048로 약해요. 스코어카드라면 지연 구간을 핵심 변수로 쓰고 상품 수는 보조로 둬요. IV가 0.5를 넘으면 누수일 수도 있으니 '예측 시점에 아는 값인가'를 꼭 확인해요.
+
+##### q4-discrim | 저점 리뷰 위험 점수의 KS와 지니를 구하고, 점수 10분위별 실제 저점 비율표를 만들어요.
+d = o.merge(rv.drop_duplicates("order_id"), on="order_id").dropna(subset=["order_delivered_customer_date"])
+d["bad"] = (d.review_score <= 2).astype(int); score = (d.order_delivered_customer_date - d.order_estimated_delivery_date).dt.days
+auc = roc_auc_score(d.bad, score); r = d.assign(s=score).sort_values("s")
+ks = (r.bad.cumsum() / r.bad.sum() - (1 - r.bad).cumsum() / (1 - r.bad).sum()).abs().max()
+print(f"AUC {auc:.3f} | 지니 {2 * auc - 1:.3f} | KS {ks:.3f}")
+print(d.groupby(pd.qcut(score.rank(method="first"), 10, labels=range(1, 11))).bad.mean().round(3).to_dict())
+
+OUT: AUC 0.707 | 지니 0.415 | KS 0.391
+{1: 0.024, 2: 0.024, 3: 0.021, 4: 0.018, 5: 0.028, 6: 0.023, 7: 0.023, 8: 0.019, 9: 0.033, 10: 0.182}
+
+READ: AUC 0.707, 지니 0.415, KS 0.391이에요. 그런데 10분위표를 보면 1~9분위는 저점 비율이 0.018 ~ 0.033으로 비슷하고 10분위만 0.182로 뛰어요. 이 점수는 '가장 늦은 10%'만 가려낼 수 있어요. 지표 하나보다 분위표가 실제 쓰임을 더 잘 보여 줘요.
+
+##### q4-vintage | 월 코호트(빈티지)별로 '첫 구매 후 k개월 안 재구매 누적률'을 만들어, 최근 빈티지가 나빠졌는지 같은 나이(k)끼리 비교해요.
+oc = o.merge(cu, on="customer_id").merge(pay.groupby("order_id", as_index=False).payment_value.sum(), on="order_id")
+c = oc.groupby("customer_unique_id").agg(first=("order_purchase_timestamp", "min"), last=("order_purchase_timestamp", "max"),
+        n=("order_id", "size"), money=("payment_value", "sum"), state=("customer_state", "first")).reset_index()
+c["far"] = c.state.isin(["강원", "제주", "광주"]).astype(int)
+oo = oc.sort_values("order_purchase_timestamp").assign(k=lambda d: d.groupby("customer_unique_id").cumcount())
+sec = oo[oo.k == 1].set_index("customer_unique_id").order_purchase_timestamp            # 두 번째 구매 시각
+c["v"] = c["first"].dt.to_period("Q"); c["gap"] = ((c.customer_unique_id.map(sec) - c["first"]).dt.days // 30)
+tab = pd.DataFrame({f"{k}개월": c.groupby("v").gap.apply(lambda s: (s <= k).mean()) for k in (1, 3, 6)})
+print((tab.loc["2017Q1":"2018Q1"] * 100).round(2))
+
+OUT:         1개월  3개월  6개월
+v                          
+2017Q1   2.71   4.27   4.93
+2017Q2   1.84   2.98   3.57
+2017Q3   2.45   3.34   3.94
+2017Q4   2.38   3.13   3.60
+2018Q1   2.02   2.97   3.35
+
+READ: 같은 나이(첫 구매 후 6개월)로 비교하면 2017Q1 빈티지는 4.93%인데 2018Q1은 3.35%예요. 최근 빈티지의 재구매가 느려지고 있어요. 전체 재구매율 하나로는 이런 세대 차이가 안 보여요.
+
+##### q4-scoremon | 저점 위험 점수(지연 일수)의 분포가 2017년과 2018년에 달라졌는지 PSI로 감시해요.
+d = o.dropna(subset=["order_delivered_customer_date"]).assign(s=lambda x: (x.order_delivered_customer_date - x.order_estimated_delivery_date).dt.days)
+a, b = d.s[d.order_purchase_timestamp.dt.year == 2017], d.s[d.order_purchase_timestamp.dt.year == 2018]
+edges = np.unique(np.quantile(a, np.linspace(0, 1, 11))); edges[0], edges[-1] = -np.inf, np.inf
+pa, pb = np.histogram(a, edges)[0] / len(a), np.histogram(b, edges)[0] / len(b)
+print(f"PSI {np.sum((pb - pa) * np.log(pb / pa)):.4f} (0.1 미만 안정, 0.25 이상 큰 변화) | 2017 평균 {a.mean():.2f}일 vs 2018 {b.mean():.2f}일")
+
+OUT: PSI 0.0200 (0.1 미만 안정, 0.25 이상 큰 변화) | 2017 평균 -7.86일 vs 2018 -9.03일
+
+READ: PSI는 0.0200으로 0.1보다 한참 낮아 분포가 안정적이에요. 평균 지연이 −7.86일에서 −9.03일로 조금 당겨졌을 뿐이에요(음수 = 약속보다 일찍 도착). 모형을 다시 만들 필요는 없고, 분기마다 같은 표로 감시를 이어 가요.
+
+##### q4-arima | 주간 주문 수가 단위근을 갖는지 ADF로 보고, 차분한 계열로 ARIMA를 맞춰 4주를 예측해요.
+s = o.set_index("order_purchase_timestamp").resample("W").size()["2017-01-01":"2018-08-26"].astype(float)
+print(f"ADF p: 수준 {adfuller(s, result_object=False)[1]:.3f} | 1차 차분 {adfuller(s.diff().dropna(), result_object=False)[1]:.4f}")
+f = ARIMA(s[:-4], order=(1, 1, 1)).fit().get_forecast(4)
+print(pd.DataFrame({"실제": s[-4:].values, "예측": f.predicted_mean.values.round(0), "95% 하한": f.conf_int().iloc[:, 0].values.round(0), "95% 상한": f.conf_int().iloc[:, 1].values.round(0)}))
+
+OUT: ADF p: 수준 0.675 | 1차 차분 0.0000
+    실제   예측  95% 하한  95% 상한
+0  366.0  317.0     212.0     423.0
+1  360.0  318.0     210.0     425.0
+2  348.0  318.0     208.0     428.0
+3  354.0  318.0     205.0     431.0
+
+READ: 수준의 ADF p는 0.675로 단위근이 있고, 차분하면 0.0000으로 정상이에요. ARIMA(1,1,1) 예측은 317 ~ 318건인데 실제는 348 ~ 366건으로 과소 예측했어요. 실제값은 95% 구간(205 ~ 431) 안에 있지만, 구간이 너무 넓어 운영에 쓰기 어려워요. 앞의 ETS(추세)가 더 나았어요.
+
+##### q4-panel | 지역 × 분기 패널로 '평균 배송일이 길면 평균 리뷰가 낮다'를 지역 고정효과로 추정해요(지역마다 다른 기본 성향 제거).
+d = o.merge(cu, on="customer_id").merge(rv.drop_duplicates("order_id"), on="order_id").dropna(subset=["order_delivered_customer_date"])
+d["days"] = (d.order_delivered_customer_date - d.order_purchase_timestamp).dt.days; d["q"] = d.order_purchase_timestamp.dt.to_period("Q").astype(str)
+p = d.groupby(["customer_state", "q"]).agg(days=("days", "mean"), score=("review_score", "mean"), n=("order_id", "size")).reset_index().query("n >= 30")
+pool = smf.ols("score ~ days", p).fit(); fe = smf.ols("score ~ days + C(customer_state) + C(q)", p).fit()
+print(f"패널 {len(p)}칸 | 통합 OLS 계수 {pool.params['days']:.4f} | 지역·분기 고정효과 {fe.params['days']:.4f} (SE {fe.bse['days']:.4f})")
+
+OUT: 패널 71칸 | 통합 OLS 계수 0.0015 | 지역·분기 고정효과 -0.0113 (SE 0.0155)
+
+READ: 지역·분기를 섞은 통합 OLS 계수는 0.0015로 '배송이 길어도 리뷰가 그대로'처럼 보이지만, 지역·분기 고정효과를 넣으면 −0.0113이에요. 다만 SE가 0.0155라 확정할 수 없어요. 지역마다 다른 기본 성향을 빼면 부호가 바뀔 수 있다는 걸 보여 줘요.
+
+##### q4-realloan | 실데이터에서 배운 순서(품질 점검 → 통제 변수 바꿔 보기)를 DA마켓 '저점 리뷰 ~ 먼 지역'에 그대로 적용해요.
+d = o.merge(cu, on="customer_id").merge(rv.drop_duplicates("order_id"), on="order_id").merge(it.groupby("order_id").size().rename("n_items"), on="order_id")
+d["bad"] = (d.review_score <= 2).astype(int); d["far"] = d.customer_state.isin(["강원", "제주", "광주"]).astype(int)
+d["late"] = (d.order_delivered_customer_date - d.order_estimated_delivery_date).dt.days.fillna(0).clip(lower=0)
+for f in ("bad ~ far", "bad ~ far + n_items", "bad ~ far + n_items + late"):
+    m = smf.logit(f, d).fit(disp=0); print(f"{f:28s} far 오즈비 {np.exp(m.params['far']):.3f} (p {m.pvalues['far']:.3f})")
+
+OUT: bad ~ far                    far 오즈비 0.959 (p 0.672)
+bad ~ far + n_items          far 오즈비 0.962 (p 0.699)
+bad ~ far + n_items + late   far 오즈비 0.990 (p 0.925)
+
+READ: 먼 지역의 저점 오즈비는 0.959 → 0.962 → 0.990으로, 통제 변수를 넣어도 1 근처예요(p 0.672 ~ 0.925). 실데이터 케이스처럼 '통제를 바꿔도 결론이 같은가'를 보면, 지역 자체는 저점 리뷰와 관계가 없다고 말할 수 있어요.
+
+##### q4-realmacro | 두 추세 계열을 회귀하면 가짜 관계가 나오는 문제를, DA마켓 주간 주문 수와 '관계없는 랜덤워크'로 직접 재현해요.
+s = o.set_index("order_purchase_timestamp").resample("W").size()["2016-10-01":"2018-08-26"].astype(float)
+rw = np.random.default_rng(9).normal(0.5, 3, len(s)).cumsum()            # 주문과 무관한 추세 계열
+lv = smf.ols("y ~ x", pd.DataFrame({"y": s.values, "x": rw})).fit(); df_ = smf.ols("y ~ x", pd.DataFrame({"y": np.diff(s.values), "x": np.diff(rw)})).fit()
+print(f"수준끼리 R² {lv.rsquared:.3f} (p {lv.pvalues['x']:.2e}) | 차분끼리 R² {df_.rsquared:.3f} (p {df_.pvalues['x']:.3f})")
+
+OUT: 수준끼리 R² 0.377 (p 1.09e-11) | 차분끼리 R² 0.001 (p 0.816)
+
+READ: 주문 수와 아무 관계 없는 랜덤워크를 수준끼리 회귀하면 R² 0.377, p 1.09e-11로 '강한 관계'가 나와요. 차분하면 R² 0.001, p 0.816으로 관계가 사라져요. 추세가 있는 두 계열은 차분하거나 공적분을 확인한 뒤에 관계를 말해요.
+
+##### q4-realpanel | 지역이 9개뿐일 때 군집 표준오차가 얼마나 흔들리는지, DiD 가상 정책 데이터에서 보통·군집 SE를 비교해요.
+w = o.merge(cu, on="customer_id").assign(week=lambda d: d.order_purchase_timestamp.dt.to_period("W").dt.start_time)
+w = w[(w.week >= "2017-09-01") & (w.week < "2018-08-27")].groupby(["customer_state", "week"]).size().rename("orders").reset_index()
+w["treated"] = w.customer_state.isin(["경기", "인천"]).astype(int); w["post"] = (w.week >= "2018-03-05").astype(int)
+r = np.random.default_rng(4)
+w.loc[(w.treated == 1) & (w.post == 1), "orders"] = (w.orders * 1.12 + r.normal(0, 3, len(w)))[(w.treated == 1) & (w.post == 1)].round()
+f = "np.log(orders) ~ treated * post + C(customer_state) + C(week)"
+a = smf.ols(f, w).fit(); b = smf.ols(f, w).fit(cov_type="cluster", cov_kwds={"groups": w.customer_state})
+print(f"계수 {a.params['treated:post']:.4f} | 보통 SE {a.bse['treated:post']:.4f} | 지역 군집 SE {b.bse['treated:post']:.4f} (군집 {w.customer_state.nunique()}개)")
+
+OUT: 계수 0.0637 | 보통 SE 0.0570 | 지역 군집 SE 0.0484 (군집 9개)
+
+READ: 계수 0.0637에 보통 SE는 0.0570, 지역 군집 SE는 0.0484예요. 군집이 9개뿐이면 군집 SE 자체가 불안정해서, 보통 SE보다 작게 나오기도 해요. 군집이 적을 땐 와일드 부트스트랩처럼 작은 군집용 방법을 함께 봐요.
+
+##### q4-readcap | 출력 묶음을 한 장 리포트로 옮길 때, 숫자를 손으로 옮기지 않고 코드에서 문장으로 바로 채워 넣어요.
+d = o.merge(cu, on="customer_id").merge(rv.drop_duplicates("order_id"), on="order_id")
+late = d.order_delivered_customer_date > d.order_estimated_delivery_date + pd.Timedelta(days=1)
+far = d.customer_state.isin(["강원", "제주", "광주"])
+nums = {"late_far": late[far].mean(), "late_near": late[~far].mean(), "gap": d.review_score[~late].mean() - d.review_score[late].mean()}
+nums["cmp"] = "높고" if nums["late_far"] > nums["late_near"] else "낮지만"             # 비교 단어도 숫자에서 정해요
+print("결론: 먼 지역의 지연률이 {late_far:.1%}로 가까운 지역({late_near:.1%})보다 {cmp}, 지연 주문은 리뷰가 {gap:.2f}점 낮아요.".format(**nums))
+
+OUT: 결론: 먼 지역의 지연률이 13.1%로 가까운 지역(14.3%)보다 낮지만, 지연 주문은 리뷰가 0.58점 낮아요.
+
+READ: 처음에 쓴 문장 틀은 '먼 지역 지연률이 더 높다'였는데, 실제로는 13.1% vs 14.3%로 먼 지역이 더 낮았어요. 그래서 비교 단어('높고/낮지만')까지 숫자에서 정하게 했어요. 숫자를 자동으로 넣어도 문장의 방향은 사람이 맞는지 확인해야 해요.
+
+##### q4-ifrs9 | 가상 대출 장부로 12개월 ECL(=PD × LGD × EAD)을 등급별로 계산하고, PD가 20% 오르는 스트레스 시나리오를 붙여요.
+r = np.random.default_rng(12); n = 5000
+book = pd.DataFrame({"grade": r.choice(list("ABCD"), n, p=[.4, .3, .2, .1]), "ead": r.gamma(2, 5000, n).round()})
+book["pd"] = book.grade.map({"A": .005, "B": .015, "C": .04, "D": .12}); lgd = 0.45
+book["ecl"] = book.pd * lgd * book.ead
+g = book.groupby("grade").agg(건수=("ead", "size"), EAD=("ead", "sum"), ECL=("ecl", "sum")).round(0); g["ECL/EAD(%)"] = (g.ECL / g.EAD * 100).round(2)
+print(g); print(f"전체 ECL {book.ecl.sum():,.0f} → PD +20% 스트레스 {(book.ecl * 1.2).sum():,.0f}")
+
+OUT:        건수         EAD       ECL  ECL/EAD(%)
+grade                                        
+A      1993  20144373.0   45325.0        0.23
+B      1451  14988022.0  101169.0        0.67
+C      1055  10322398.0  185803.0        1.80
+D       501   5039481.0  272132.0        5.40
+전체 ECL 604,429 → PD +20% 스트레스 725,315
+
+READ: 등급이 내려갈수록 ECL/EAD가 0.23%(A) → 5.40%(D)로 커지고, D등급은 대출의 10%뿐인데 ECL은 272,132로 가장 커요. PD가 20% 오르는 스트레스 시나리오에서는 전체 ECL이 604,429에서 725,315로 늘어요. 충당금 계획은 이 범위로 세워요.
+
+##### q4-supervise | 연체율이 '분모 효과'로 움직이는지 확인해요. 연체 잔액은 그대로인데 대출 잔액이 늘면 연체율이 내려가요(가상 장부).
+months = pd.period_range("2025-01", "2025-06", freq="M")
+loans = np.array([1000, 1040, 1100, 1180, 1270, 1350.0]); delinq = np.array([20, 20.5, 21, 21.2, 21.5, 22.0])
+t = pd.DataFrame({"대출잔액": loans, "연체잔액": delinq}, index=months); t["연체율(%)"] = (t.연체잔액 / t.대출잔액 * 100).round(2)
+t["12개월 전 잔액 기준(%)"] = (t.연체잔액 / 1000 * 100).round(2)
+print(t)
+
+OUT:          대출잔액  연체잔액  연체율(%)  12개월 전 잔액 기준(%)
+2025-01    1000.0      20.0       2.00                    2.00
+2025-02    1040.0      20.5       1.97                    2.05
+2025-03    1100.0      21.0       1.91                    2.10
+2025-04    1180.0      21.2       1.80                    2.12
+2025-05    1270.0      21.5       1.69                    2.15
+2025-06    1350.0      22.0       1.63  
+READ: 연체 잔액은 20에서 22로 늘었는데, 대출 잔액이 더 빨리 늘어 연체율은 2.00%에서 1.63%로 '좋아진' 것처럼 보여요. 12개월 전 잔액을 분모로 쓰면 2.20%로 오히려 나빠졌어요. 대출이 빠르게 늘 땐 분모 효과를 꼭 따로 봐요.
+

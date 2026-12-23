@@ -1,0 +1,267 @@
+##### q3-linreg | note: 준비: UCI Bike Sharing의 day.csv, IBM Telco의 WA_Fn-UseC_-Telco-Customer-Churn.csv
+---code
+import pandas as pd, numpy as np
+import statsmodels.formula.api as smf
+bike = pd.read_csv("data/day.csv")
+m = smf.ols("cnt ~ temp + hum + windspeed + C(season)", data=bike).fit()
+print(m.summary().tables[1])
+---ex: 하루 대여 수(cnt)를 기온·습도·풍속·계절로 설명해요. C()는 범주형으로 처리하라는 뜻이에요.
+---code
+print(m.params["temp"] / 10)
+---ex: temp는 0~1로 정규화된 값이라 계수를 그대로 읽으면 안 돼요. 0.1(최고 기온 범위의 10%) 오를 때 다른 변수가 같다면 대여가 평균 이만큼 늘어난다고 읽어요. 단위 확인이 해석의 절반이에요.
+##### q3-diag | note: 
+---code
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.5))
+ax[0].scatter(m.fittedvalues, m.resid, s=6); ax[0].axhline(0, color="k")
+import scipy.stats as st
+st.probplot(m.resid, plot=ax[1])
+---ex: 잔차 vs 적합값 그림에 깔때기나 곡선 모양이 보이면 등분산·선형성 가정이 깨진 거예요. Q-Q 그림은 잔차가 정규분포에 가까운지 봐요.
+---code
+robust = m.get_robustcov_results(cov_type="HC3")
+print(robust.bse[:4])
+---ex: 등분산이 의심되면 계수는 그대로 두고 표준오차만 견고한 방식(HC3)으로 바꿔 보고해요.
+##### q3-interact | note: 
+---code
+m2 = smf.ols("cnt ~ temp * C(workingday) + hum", data=bike).fit()
+print(m2.params.filter(like="temp"))
+---ex: temp * workingday는 두 변수와 그 곱(상호작용)을 모두 넣어요. 상호작용 계수는 '평일과 주말에 기온 효과가 얼마나 다른가'예요.
+---code
+for wd in [0, 1]:
+    slope = m2.params["temp"] + wd * m2.params.get("temp:C(workingday)[T.1]", 0)
+    print("workingday", wd, "기온 기울기", round(slope))
+---ex: 상호작용이 있으면 '기온 효과'는 하나의 숫자가 아니에요. 그룹마다 기울기를 따로 계산해서 보고해요.
+##### q3-collinear | note: 
+---code
+from statsmodels.stats.outliers_influence import variance_inflation_factor as vif
+X = bike[["temp", "atemp", "hum", "windspeed"]].assign(const=1)
+print({c: round(vif(X.values, i), 1) for i, c in enumerate(X.columns) if c != "const"})
+---ex: temp(기온)와 atemp(체감 기온)는 거의 같은 정보라 VIF가 매우 커요. 10 이상이면 계수가 불안정하다는 신호예요.
+---code
+for f in ["cnt ~ temp + hum", "cnt ~ temp + atemp + hum"]:
+    r = smf.ols(f, bike).fit(); print(f, r.params.round(0).to_dict(), r.bse.round(0).to_dict())
+---ex: 둘을 함께 넣으면 각각의 계수와 표준오차가 크게 흔들려요. 예측 성능은 비슷해도 해석은 망가져요. 하나를 고르거나 합쳐요.
+##### q3-biasvar | note: 
+---code
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
+rng = np.random.default_rng(0)
+x = np.sort(rng.uniform(0, 1, 60)); yv = np.sin(2*np.pi*x) + rng.normal(0, 0.3, 60)
+xtr, xva, ytr2, yva = train_test_split(x.reshape(-1, 1), yv, test_size=0.4, random_state=0)
+---ex: 사인 곡선에 잡음을 더한 데이터를 학습/검증으로 나눠요.
+---code
+for d in [1, 3, 9, 15]:
+    mdl = make_pipeline(PolynomialFeatures(d), LinearRegression()).fit(xtr, ytr2)
+    print(d, round(mean_squared_error(ytr2, mdl.predict(xtr)), 3), round(mean_squared_error(yva, mdl.predict(xva)), 3))
+---ex: 차수를 올리면 학습 오차는 계속 줄지만 검증 오차는 줄다가 다시 커져요. 낮은 차수는 편향, 높은 차수는 분산 문제예요. 개념 실험실 '편향-분산'과 같은 그림이에요.
+##### q3-logit | note: 
+---code
+tel = pd.read_csv("data/WA_Fn-UseC_-Telco-Customer-Churn.csv")
+tel["TotalCharges"] = pd.to_numeric(tel["TotalCharges"], errors="coerce")
+tel["churn"] = (tel["Churn"] == "Yes").astype(int)
+---ex: TotalCharges는 공백이 섞인 문자열이라 숫자로 바꿔요(신규 가입자라 공백이에요). 목표 변수는 0/1로 만들어요.
+---code
+lg = smf.logit("churn ~ tenure + MonthlyCharges + C(Contract)", data=tel).fit()
+print(np.exp(lg.params).round(3))
+---ex: 로지스틱 회귀 계수에 exp를 취하면 오즈비예요. 1년 약정의 오즈비가 0.3이면 월 단위 약정보다 이탈 오즈가 70% 낮다는 뜻이에요. '확률이 70% 낮다'가 아니라 '오즈'라는 점을 지켜요.
+##### q3-poisson | note: 
+---code
+import statsmodels.api as sm
+pm = smf.glm("cnt ~ temp + hum + C(weathersit)", data=bike, family=sm.families.Poisson()).fit()
+print(pm.pearson_chi2 / pm.df_resid)
+---ex: 개수 데이터에는 포아송 회귀를 먼저 생각해요. 마지막 값(분산/평균 비율의 추정)이 1보다 훨씬 크면 과산포예요.
+---code
+nb = smf.glm("cnt ~ temp + hum + C(weathersit)", data=bike, family=sm.families.NegativeBinomial(alpha=0.05)).fit()
+print(np.exp(nb.params).round(3))
+---ex: 과산포가 크면 음이항 회귀로 바꿔요. exp(계수)는 '배수'로 읽어요. 예를 들어 1.2면 대여 수가 20% 많다는 뜻이에요. alpha는 여기서는 고정값이고, 실무에서는 추정해요.
+##### q3-classeval | note: 
+---code
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix, precision_score, recall_score, roc_auc_score, average_precision_score
+X = pd.get_dummies(tel[["tenure", "MonthlyCharges", "Contract", "InternetService"]], drop_first=True)
+y = tel["churn"]
+Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, stratify=y, random_state=0)
+p = LogisticRegression(max_iter=1000).fit(Xtr, ytr).predict_proba(Xte)[:, 1]
+---ex: 확률을 먼저 예측해 두고, 임곗값은 따로 정해요.
+---code
+for t in [0.3, 0.5]:
+    pred = (p >= t).astype(int)
+    print(t, confusion_matrix(yte, pred).ravel(), round(precision_score(yte, pred), 3), round(recall_score(yte, pred), 3))
+print("ROC-AUC", roc_auc_score(yte, p), "PR-AUC", average_precision_score(yte, p))
+---ex: 임곗값을 낮추면 재현율은 오르고 정밀도는 떨어져요. 임곗값은 '놓친 이탈 고객 1명의 비용 vs 쓸데없는 쿠폰 1장의 비용'으로 정해요. 개념 실험실 '분류 임곗값'에서 움직여 봐요.
+##### q3-modelcmp | note: Q3 이탈 예측의 X, y가 준비돼 있다고 가정해요. 두 모형은 같은 폴드로 평가해야 짝지어 비교할 수 있어요.
+---code
+import numpy as np
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.linear_model import LogisticRegression
+from lightgbm import LGBMClassifier
+
+cv = StratifiedKFold(n_splits=10, shuffle=True, random_state=0)
+a = cross_val_score(LogisticRegression(max_iter=1000), X, y, cv=cv, scoring="roc_auc")
+b = cross_val_score(LGBMClassifier(n_estimators=300, learning_rate=0.05), X, y, cv=cv, scoring="roc_auc")
+d = b - a
+print(a.mean().round(3), b.mean().round(3), d.mean().round(4), d.std(ddof=1).round(4))
+---ex: 같은 10개 폴드에서 두 모형을 돌리고, 폴드별 점수 차이 d를 봐요. 평균 차이가 폴드마다 흔들리는 정도(표준편차)보다 작으면 '더 낫다'고 말하기 어려워요.
+---code
+from scipy import stats
+
+k = len(d)
+n_test = len(y) / k
+n_train = len(y) - n_test
+se = np.sqrt((1 / k + n_test / n_train) * d.var(ddof=1))
+t = d.mean() / se
+p = 2 * stats.t.sf(abs(t), df=k - 1)
+print(round(t, 2), round(p, 3))
+---ex: 폴드끼리 학습 데이터가 대부분 겹쳐서 폴드 점수는 서로 독립이 아니에요. 그래서 보통의 짝 t-검정은 너무 낙관적이에요. Nadeau-Bengio 보정은 분산에 n_test/n_train 항을 더해 이 겹침을 반영해요.
+---code
+from sklearn.metrics import roc_auc_score
+
+rng = np.random.default_rng(0)
+yt = np.asarray(y_te)
+pa = m_a.predict_proba(X_te)[:, 1]
+pb = m_b.predict_proba(X_te)[:, 1]
+diffs = []
+for _ in range(2000):
+    i = rng.integers(0, len(yt), len(yt))
+    if yt[i].min() == yt[i].max():
+        continue
+    diffs.append(roc_auc_score(yt[i], pb[i]) - roc_auc_score(yt[i], pa[i]))
+print(np.percentile(diffs, [2.5, 97.5]).round(4))
+---ex: 테스트셋 한 번의 결과에도 불확실성이 있어요. 같은 재표본으로 두 모형을 함께 채점해야 차이의 구간이 나와요. 구간이 0을 포함하면 해석하기 쉬운 쪽을 고르고, 그 이유를 보고서에 써요.
+##### q3-cv | note: 
+---code
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+scores = cross_val_score(LogisticRegression(max_iter=1000), X, y, cv=cv, scoring="roc_auc")
+print(scores.round(3), scores.mean(), scores.std())
+---ex: 데이터를 5조각으로 나눠 돌아가며 검증해요. 평균과 함께 표준편차도 보고해요. 모형 두 개의 차이가 이 흔들림보다 작으면 '더 낫다'고 말하기 어려워요.
+---code
+from sklearn.model_selection import TimeSeriesSplit
+for tr, va in TimeSeriesSplit(n_splits=3).split(bike):
+    print(bike.dteday.iloc[tr].max(), "→", bike.dteday.iloc[va].min())
+---ex: 시간 순서가 있는 데이터는 미래로 과거를 맞히지 않게 시간 순서대로 나눠요.
+##### q3-aic | note: 
+---code
+fs = ["cnt ~ temp", "cnt ~ temp + hum", "cnt ~ temp + hum + windspeed + C(season)", "cnt ~ temp * C(season) + hum + windspeed"]
+for f in fs:
+    r = smf.ols(f, bike).fit()
+    print(f"{r.aic:9.1f} {r.bic:9.1f}  {f}")
+---ex: AIC·BIC는 적합도에 변수 개수 벌점을 더한 값이라 낮을수록 좋아요. BIC는 벌점이 더 커서 작은 모형을 선호해요. 같은 데이터·같은 y끼리만 비교할 수 있어요.
+##### q3-leak | note: 
+---code
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+# 잘못된 예: 전체 데이터로 스케일러를 학습한 뒤 나눔
+Xs = StandardScaler().fit_transform(X)
+---ex: 테스트 데이터의 평균·분산이 학습에 섞여 들어가요. 차이가 작아 보여도 습관이 되면 큰 누수로 이어져요.
+---code
+pipe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+print(cross_val_score(pipe, X, y, cv=cv, scoring="roc_auc").mean())
+---ex: 전처리를 파이프라인에 넣으면 교차검증 안에서 접힌 학습 데이터에만 fit돼요.
+---code
+print(X.corrwith(y).abs().sort_values(ascending=False).head())
+---ex: 목표와 상관이 지나치게 높은 열이 있으면 '예측 시점에 알 수 있는 정보인가?'를 물어요. 예를 들어 '해지 처리일'은 이탈 뒤에 생기는 값이라 누수예요.
+##### q3-regul | note: 
+---code
+from sklearn.linear_model import RidgeCV, LassoCV
+Xb = pd.get_dummies(bike[["temp", "atemp", "hum", "windspeed", "season", "weathersit", "workingday"]].astype({"season": "category", "weathersit": "category"}), drop_first=True)
+ridge = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-2, 3, 30))).fit(Xb, bike.cnt)
+lasso = make_pipeline(StandardScaler(), LassoCV(cv=5, random_state=0)).fit(Xb, bike.cnt)
+---ex: 정규화는 계수 크기에 벌점을 줘요. 벌점은 계수 크기에 걸리므로 표준화가 먼저예요.
+---code
+print(pd.DataFrame({"ridge": ridge[-1].coef_, "lasso": lasso[-1].coef_}, index=Xb.columns).round(1))
+---ex: Ridge는 temp·atemp처럼 비슷한 변수의 계수를 함께 줄여 나누고, Lasso는 일부를 정확히 0으로 만들어 변수를 골라요.
+##### q3-tree | note: 
+---code
+from sklearn.tree import DecisionTreeClassifier, export_text
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+dt = DecisionTreeClassifier(max_depth=3, random_state=0).fit(Xtr, ytr)
+print(export_text(dt, feature_names=list(Xtr.columns)))
+---ex: 깊이 3짜리 나무를 글로 출력하면 스무고개 규칙이 그대로 보여요. 해석이 쉬운 대신 성능은 낮은 편이에요.
+---code
+for mdl in [dt, RandomForestClassifier(300, random_state=0), HistGradientBoostingClassifier(random_state=0)]:
+    print(type(mdl).__name__, round(cross_val_score(mdl, X, y, cv=cv, scoring="roc_auc").mean(), 3))
+---ex: 같은 교차검증으로 나무 하나, 랜덤포레스트, 그래디언트 부스팅을 로지스틱 회귀와 비교해요. 차이가 작으면 해석이 쉬운 모형을 고를 근거가 생겨요.
+##### q3-mlflow | note: 
+---code
+from sklearn.model_selection import GridSearchCV
+X_trval, X_test, y_trval, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=0)
+---ex: 테스트 20%를 처음에 떼어 금고에 넣어요. 마지막까지 보지 않아요.
+---code
+grid = GridSearchCV(make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+                    {"logisticregression__C": [0.01, 0.1, 1, 10]}, cv=cv, scoring="roc_auc")
+grid.fit(X_trval, y_trval)
+print(grid.best_params_, grid.best_score_)
+---ex: 남은 80% 안에서 교차검증으로 설정(C)을 골라요. 검증 점수로만 비교해요.
+---code
+print("최종 테스트 AUC", roc_auc_score(y_test, grid.predict_proba(X_test)[:, 1]))
+---ex: 고른 모형으로 테스트를 딱 한 번 평가해 보고해요. 이 숫자를 보고 다시 튜닝하면 테스트 데이터가 검증 데이터가 되어 버려요.
+##### q3-feature | note: 
+---code
+tel2 = tel.copy()
+tel2["charge_per_month"] = tel2["TotalCharges"] / tel2["tenure"].replace(0, np.nan)
+tel2["n_services"] = (tel2[["PhoneService", "OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"]] == "Yes").sum(axis=1)
+tel2["tenure_bin"] = pd.cut(tel2["tenure"], [-1, 6, 12, 24, 48, 72], labels=["~6", "~12", "~24", "~48", "~72"])
+---ex: 도메인 지식으로 새 특성을 만들어요. 사용 서비스 개수, 가입 기간 구간처럼 '사람이 이해할 수 있는' 특성이 좋아요. 0으로 나누는 경우는 결측으로 둬요.
+---code
+print(tel2.groupby("tenure_bin", observed=True)["churn"].mean())
+---ex: 새 특성을 넣기 전에 목표와의 관계를 먼저 그려 봐요. 이탈률이 가입 초기에 몰려 있다는 게 보여요.
+##### q3-imbal | note: 
+---code
+print(y.mean())
+lr_w = LogisticRegression(max_iter=1000, class_weight="balanced")
+for mdl in [LogisticRegression(max_iter=1000), lr_w]:
+    pr = mdl.fit(Xtr, ytr).predict(Xte)
+    print(round(recall_score(yte, pr), 3), round(precision_score(yte, pr), 3))
+---ex: 소수 클래스에 가중치를 주면 재현율이 오르고 정밀도가 떨어져요. 사실 임곗값을 옮긴 것과 비슷한 효과예요.
+---code
+print(average_precision_score(yte, LogisticRegression(max_iter=1000).fit(Xtr, ytr).predict_proba(Xte)[:, 1]), yte.mean())
+---ex: 불균형 데이터에서는 정확도 대신 PR-AUC를 보고, 무작위 기준선(양성 비율)과 비교해요. 오버샘플링은 반드시 학습 데이터 안에서만 해요.
+##### q3-explain | note: 
+---code
+from sklearn.inspection import permutation_importance, PartialDependenceDisplay
+gb = HistGradientBoostingClassifier(random_state=0).fit(Xtr, ytr)
+pi = permutation_importance(gb, Xte, yte, scoring="roc_auc", n_repeats=10, random_state=0)
+print(pd.Series(pi.importances_mean, index=Xte.columns).sort_values(ascending=False).round(4))
+---ex: 한 열을 무작위로 섞었을 때 성능이 얼마나 떨어지는지로 중요도를 재요. 테스트 데이터에서 계산해야 과적합된 중요도를 피해요.
+---code
+PartialDependenceDisplay.from_estimator(gb, Xte, ["tenure", "MonthlyCharges"])
+---ex: 부분의존도(PDP)는 다른 변수를 그대로 두고 한 변수만 바꿨을 때 평균 예측이 어떻게 변하는지 보여줘요. 둘 다 '모형이 이렇게 쓴다'는 설명이지 인과 효과가 아니에요.
+##### q3-anom | note: 
+---code
+d = s.to_frame("cnt")
+d["med"] = d["cnt"].rolling(28, center=False).median()
+d["mad"] = (d["cnt"] - d["med"]).abs().rolling(28).median()
+d["score"] = 0.6745 * (d["cnt"] - d["med"]) / d["mad"]
+---ex: 지난 28일의 중앙값·MAD를 기준선으로 써서, 오늘 값이 얼마나 벗어났는지 견고한 점수로 계산해요.
+---code
+alerts = d[d["score"].abs() > 3.5]
+print(alerts[["cnt", "med", "score"]].head())
+---ex: 기준을 넘은 날을 알림 후보로 뽑아요. 실무에서는 알림이 너무 많으면 무시되니까, 지난 기간 데이터로 '알림이 하루 몇 건 나오는지'를 먼저 확인하고 기준을 정해요.
+##### q3-surv | note: 준비: pip install lifelines
+---code
+from lifelines import KaplanMeierFitter, CoxPHFitter
+kmf = KaplanMeierFitter()
+for c in ["Month-to-month", "Two year"]:
+    g = tel[tel.Contract == c]
+    kmf.fit(g["tenure"], event_observed=g["churn"], label=c).plot_survival_function()
+---ex: tenure는 관측 기간, churn은 사건 발생 여부예요. 아직 이탈하지 않은 고객(churn=0)은 '중도절단'으로 정보를 살려서 써요.
+---code
+cox = CoxPHFitter().fit(tel[["tenure", "churn", "MonthlyCharges", "SeniorCitizen"]], duration_col="tenure", event_col="churn")
+cox.print_summary(decimals=3)
+---ex: 콕스 모형의 exp(coef)는 위험비예요. 1보다 크면 이탈이 더 빨리 일어나요. check_assumptions로 비례위험 가정도 꼭 확인해요.
+##### q3-ts | note: 
+---code
+s = bike.set_index(pd.to_datetime(bike.dteday))["cnt"]
+train, test = s[:"2012-09-30"], s["2012-10-01":]
+naive = pd.Series(train.iloc[-7:].values.tolist() * 20, index=pd.date_range(test.index[0], periods=140))[:len(test)]
+---ex: 기준선부터 만들어요. '지난주 같은 요일 값'을 그대로 반복하는 계절성 단순 예측이에요.
+---code
+from statsmodels.tsa.holtwinters import ExponentialSmoothing
+hw = ExponentialSmoothing(train, trend="add", seasonal="add", seasonal_periods=7).fit()
+fc = hw.forecast(len(test))
+mae = lambda a, b: np.mean(np.abs(a.values - b.values))
+print("naive", mae(test, naive), "holt-winters", mae(test, fc))
+---ex: 홀트-윈터스는 추세와 주간 계절성을 함께 잡아요. 기준선보다 확실히 나아야 쓸 이유가 생겨요. 테스트 기간은 학습 뒤의 미래만 써요.

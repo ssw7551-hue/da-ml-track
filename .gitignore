@@ -1,0 +1,13 @@
+denv/
+__pycache__/
+work/
+out/
+livecheck/
+live/
+live_v74_backup/
+v81/
+*.log
+test/out_*
+test/*.png
+kdata/_code.js
+.env

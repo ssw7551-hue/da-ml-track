@@ -1,0 +1,12 @@
+# 빌드 때 쓰는 패키지 (2026-12 기준 버전)
+pandas==2.3.3
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+statsmodels==0.15.0
+scikit-learn==1.9.1
+lightgbm==4.7.0
+duckdb==2.0.1
+lifelines==0.30.3
+pydantic==2.14.4
+# 화면 테스트: Node + playwright (npm i playwright)

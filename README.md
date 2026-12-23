@@ -1,1 +1,39 @@
 # da-ml-track
+
+DA/ML 학습 사이트의 빌드 코드와 원본이야. 사이트는 claude.ai 아티팩트로 배포해.
+- 아티팩트: https://claude.ai/artifact/6rr9Yq7zEezBunkc5jNHY6 (현재 Version 84)
+- 예제 데이터는 한국 금융·공공 데이터(K-데이터)의 스키마를 본뜬 **생성 데이터**야. 수치를 실제 시장 수치로 쓰면 안 돼.
+
+## 폴더
+| 폴더 | 내용 |
+|---|---|
+| `site/` | 배포 원본: `index.html`(개념 카드 RAW·실습 CODE·튜터) + `book/q1~q8.json`(1~8권 본문) + `book/img/`(그림) |
+| `kdata/` | K-데이터 생성기(`kdata.py`), 절 코드 실행·출력 채우기(`build.py`의 `run_body`, `build`), 숫자 대조(`numcheck.py`) |
+| `code/` | 버전별 변경 스크립트. 최근 것은 `v83_pf.py`(절 본문) · `v83_apply.py`(적용, v82 원본이 `v83/base/`에 있어야 함), 그 전은 `v81_rules.py`(치환 규칙) · `v81_apply.py` · `v81_fix_out.py` · `v81_verify.py` |
+| `test/` | Playwright 화면 테스트(`t_q1.js`, 전 절 점검 `t_v84.js` 등)와 절 id 목록 |
+| `proto/` | 3·4권 작업 때 쓴 초안 |
+| `docs/` | 버전별 라이브 sha(`live_sha_vNN.txt`) |
+
+## 준비
+```bash
+python3 -m venv denv && denv/bin/pip install -r requirements.txt
+npm i playwright   # 화면 테스트용
+```
+스크립트는 저장소 루트에서 실행한다고 가정해(상대 경로 `site/`, `kdata/` 등).
+
+## 자주 하는 일
+- **문구 일괄 치환(v81 방식):** `code/v81_rules.py`에 규칙 추가 → `denv/bin/python code/v81_apply.py` → `denv/bin/python code/v81_fix_out.py`(apply 뒤에 꼭 다시 실행).
+  - 주의: `v81_apply.py`는 v80 원본(`v81/site_v80_backup`, 저장소에 없음)에서 다시 만들어. 새 작업은 현재 `site/`를 원본으로 삼는 새 스크립트로 하는 게 안전해.
+- **출력 재실행 대조:** `denv/bin/python code/v81_verify.py`
+- **화면 테스트:**
+  ```bash
+  (cd site && python3 -m http.server 8765) &
+  node test/t_q1.js book q1-center q2-ratio     # 책 모드
+  node test/t_q1.js concept q1-sqlreview         # 개념 카드 모드
+  ```
+  마지막 줄 `checked N bad M`에서 M이 0이면 통과(390·1280px 넘침, 깨진 그림, JS 오류).
+
+## 배포 순서
+1. 라이브 파일을 받아 `docs/live_sha_vNN.txt`(직전 버전)와 sha가 같은지 확인해. 다르면 누가 고친 거라 먼저 합쳐.
+2. `site/index.html`을 페이지로, `site/book/*.json`을 files로 publish.
+3. 새 sha를 `docs/live_sha_v(NN+1).txt`로 남기고 커밋.
