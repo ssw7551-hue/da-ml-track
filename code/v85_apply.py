@@ -56,8 +56,17 @@ def words(lang, code, seen, walk):
     return out
 
 
+def split_item(ln):
+    """300자 넘는 번호 항목은 가운데에 가장 가까운 문장 끝에서 나눠 같은 번호 안의 두 문단으로 만든다"""
+    if len(ln) <= 300 or not re.match(r"\d+\. ", ln): return ln
+    c = [m.end() for m in re.finditer(r"(?<=[요다]\.) ", ln) if ln[:m.start()].count("**") % 2 == 0 and ln[:m.start()].count("(") == ln[:m.start()].count(")")]
+    if not c: return ln
+    k = min(c, key=lambda x: abs(x - len(ln) / 2)); return ln[:k].rstrip() + "\n\n   " + ln[k:]
+
+
 def split_long(p):
     """긴 글 문단을 문장 경계에서 나눈다. 글자는 줄바꿈 말고 바꾸지 않는다."""
+    p = "\n".join(map(split_item, p.split("\n")))
     h = re.match(r"\s*(#{3,4} |!\[)[^\n]*\n+", p)              # 제목·그림 줄은 떼어 두고 아래 글만 나눈다
     if h: return h[0].rstrip("\n") + "\n\n" + split_long(p[h.end():]) if len(p) - h.end() > 160 else p
     if p.lstrip().startswith(">") and max(map(len, p.split("\n"))) > 300:      # 인용 안의 긴 ①②③ 답은 번호마다 한 줄
