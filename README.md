@@ -1,7 +1,7 @@
 # da-ml-track
 
 DA/ML 학습 사이트의 빌드 코드와 원본이야. 사이트는 claude.ai 아티팩트로 배포해.
-- 아티팩트: https://claude.ai/artifact/6rr9Yq7zEezBunkc5jNHY6 (현재 Version 87)
+- 아티팩트: https://claude.ai/artifact/6rr9Yq7zEezBunkc5jNHY6 (현재 Version 88)
 - 예제 데이터는 한국 금융·공공 데이터(K-데이터)의 스키마를 본뜬 **생성 데이터**야. 수치를 실제 시장 수치로 쓰면 안 돼.
 
 ## 폴더

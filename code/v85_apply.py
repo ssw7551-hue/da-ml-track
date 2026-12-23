@@ -60,6 +60,8 @@ def split_long(p):
     """긴 글 문단을 문장 경계에서 나눈다. 글자는 줄바꿈 말고 바꾸지 않는다."""
     h = re.match(r"\s*(#{3,4} |!\[)[^\n]*\n+", p)              # 제목·그림 줄은 떼어 두고 아래 글만 나눈다
     if h: return h[0].rstrip("\n") + "\n\n" + split_long(p[h.end():]) if len(p) - h.end() > 160 else p
+    if p.lstrip().startswith(">") and max(map(len, p.split("\n"))) > 300:      # 인용 안의 긴 ①②③ 답은 번호마다 한 줄
+        return re.sub(r"(?<=[.요):다]) *(?=[" + CIRC[1:] + r"] )", "\n>\n> ", p)
     if re.match(r"\s*(\||\$\$|#|>|!\[|- |\* |\d+\. |@@)", p): return p
     n = sum(p.count(c) for c in CIRC)
     if n >= 3 and len(p) > 160 and "\n" not in p.strip().split("\n", 1)[-1] and p.find("①") < p.find("②") < p.find("③"):
@@ -134,7 +136,7 @@ def build(q):
                 r = "".join(split_long(x) if not x.startswith("\0") else x for x in re.split(r"(\0\d+\0)", p))
             stat["split"] += r != p; ps.append(r)
         text = "".join(ps)
-        for p in re.split(r"\n\s*\n|\n(?=[-#$|>]|\d+\. )|\0\d+\0|\$\$.+?\$\$", text):
+        for p in re.split(r"\n\s*\n|\n>\n|\n(?=\s*[-#$|>]|\d+\. )|\0\d+\0|\$\$.+?\$\$", text):
             if len(p.strip()) > 300 and not p.strip().startswith("|"): stat["long"].append((sid, len(p.strip()), p.strip()[:50]))
         s["body"] = re.sub(r"\0(\d+)\0", lambda m: stash[int(m[1])], text)
         s["use"], s["easy"] = t["use"], t["easy"]

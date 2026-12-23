@@ -11,14 +11,14 @@ for q in sys.argv[1:]:
             assert x[f] == y[f], (k, f)
         assert 2 <= len(y["use"]) <= 3 and 60 <= len(y["easy"]) <= 330, (k, len(y["use"]), len(y["easy"]))
         nb = re.sub(r"\n```walk\n.*?\n```", "", y["body"], flags=re.S); nb = re.sub(r"\n*> \*\*말로 하면\*\*[^\n]*", "", nb)
-        sq = lambda t: re.sub(r"\s+", "", re.sub(r"\n- (?=[①-⑨] )", "\n", t))
+        sq = lambda t: re.sub(r"\s+", "", re.sub(r"\n(- |>\n> )(?=[①-⑨] )", "\n", t))
         if sq(x["body"]) != sq(nb): bad += 1; print("글 달라짐", k)
         for pat in (r"```(?!walk)\w+[^\n]*\n.*?```", r"\$\$.+?\$\$"):
             if re.findall(pat, x["body"], re.S) != re.findall(pat, nb, re.S): bad += 1; print("코드·수식 달라짐", k)
         if sq(x["practice"]) != sq(y["practice"]): bad += 1; print("실무 달라짐", k)
         nw += y["body"].count("```walk\n")
         t = re.sub(r"```.*?```", "\n\n", y["body"], flags=re.S)
-        for p in re.split(r"\n\s*\n|\n(?=[-#$|>]|\d+\. )|\$\$.+?\$\$", t, flags=re.S):
+        for p in re.split(r"\n\s*\n|\n>\n|\n(?=\s*[-#$|>]|\d+\. )|\$\$.+?\$\$", t, flags=re.S):
             if len(p.strip()) > 300 and not p.strip().startswith("|"): long += 1; print("긴 문단", k, len(p), p.strip()[:40])
     print(f"{q}권 절 {len(b)} 코드 따라가기 {nw} 긴 문단 {long} 말로 하면 {sum(v['body'].count('> **말로 하면**') for v in b.values())}")
 print("문제", bad); sys.exit(bool(bad))
