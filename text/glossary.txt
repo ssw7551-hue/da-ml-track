@@ -1,0 +1,175 @@
+groupby( | 같은 값을 가진 줄끼리 묶어요
+.agg( | 묶음마다 합계·평균 같은 숫자를 한 번에 계산해요
+merge( | 두 표를 공통 열로 맞춰 옆으로 붙여요
+pivot_table( | 엑셀 피벗처럼 행·열 기준을 정해 요약표를 만들어요
+.pivot( | 세로로 긴 표를 가로로 펼쳐요
+.unstack( | 묶은 기준 하나를 가로 열로 펼쳐요
+.assign( | 원래 표는 두고 새 열을 붙인 표를 만들어요
+.query( | 조건을 글자로 적어 줄을 골라요
+.reindex( | 정한 순서·목록에 맞춰 줄을 다시 세우고, 없는 줄은 빈칸이나 정한 값으로 채워요
+.transform( | 묶어서 계산하되 줄 수는 그대로 둬요
+.shift( | 값을 한 줄씩 밀어 바로 앞(뒤) 값을 가져와요
+.diff( | 바로 앞 줄과의 차이를 구해요
+.cumsum( | 위에서부터 차례로 더해 나가요
+.rolling( | 최근 몇 줄씩 창을 옮기며 계산해요
+pd.cut( | 숫자를 구간(칸)으로 나눠요
+pd.qcut( | 사람 수가 비슷하도록 구간을 나눠요
+pd.crosstab( | 두 분류가 몇 번 겹치는지 세는 표를 만들어요
+pd.get_dummies( | 글자 분류를 0과 1 열로 바꿔요
+.nunique( | 서로 다른 값이 몇 개인지 세요
+.value_counts( | 값마다 몇 번 나왔는지 세요
+.drop_duplicates( | 겹치는 줄을 하나만 남겨요
+.isin( | 목록 안에 있는 값인지 참·거짓으로 알려 줘요
+.map( | 값을 짝이 되는 다른 값으로 바꿔요
+.fillna( | 빈칸을 정한 값으로 채워요
+.dropna( | 빈칸이 있는 줄을 빼요
+.isna( | 빈칸이면 참을 줘요
+.quantile( | 작은 순으로 몇 % 지점의 값인지 찾아요
+.describe( | 개수·평균·중앙값·최댓값을 한 번에 요약해요
+.sample( | 줄을 무작위로 뽑아요
+.explode( | 한 칸에 든 목록을 여러 줄로 펼쳐요
+.resample( | 시간을 월·주 단위로 다시 묶어요
+.melt( | 가로로 넓은 표를 세로로 길게 바꿔요
+.to_period( | 날짜를 '2025년 8월'처럼 기간으로 바꿔요
+.dt. | 날짜 열에서 연·월·일을 꺼내는 도구예요
+.str. | 글자 열을 자르고 찾는 도구예요
+np.where( | 조건이 참이면 앞 값, 거짓이면 뒤 값을 골라요
+np.random.default_rng( | 무작위 숫자 기계예요. 같은 번호(시드)를 넣으면 늘 같은 숫자가 나와요
+np.percentile( | 작은 순으로 몇 % 지점의 값인지 찾아요
+np.log( | 로그를 씌워요. 큰 값의 차이를 줄이고 곱셈을 덧셈으로 바꿔요
+np.log1p( | 1을 더한 뒤 로그를 씌워요. 0이 있어도 돼요
+np.exp( | 로그를 원래 값으로 되돌려요
+np.cumsum( | 앞에서부터 차례로 더해 나가요
+np.argsort( | 작은 순으로 세웠을 때의 위치 번호를 줘요
+np.argmax( | 가장 큰 값이 있는 위치를 줘요
+np.clip( | 정한 범위를 넘는 값을 끝값으로 눌러요
+np.linspace( | 두 수 사이를 같은 간격으로 나눠요
+np.corrcoef( | 상관계수를 구해요
+np.column_stack( | 여러 줄의 숫자를 열로 나란히 붙여요
+np.linalg.solve( | 연립방정식을 풀어요
+np.linalg.inv( | 행렬의 역행렬을 구해요
+np.linalg.eigh( | 대칭 행렬의 고윳값과 고유벡터를 구해요
+np.linalg.svd( | 행렬을 세 조각으로 나눠 중요한 방향을 찾아요
+np.linalg.norm( | 벡터의 길이를 구해요
+np.linalg.lstsq( | 오차 제곱합이 가장 작은 계수를 찾아요
+np.quantile( | 작은 순으로 몇 % 지점의 값인지 찾아요
+np.isclose( | 두 수가 사실상 같은지 봐요
+smf.ols( | '결과 ~ 원인' 식을 글로 적어 선형회귀를 준비해요
+sm.OLS( | 선형회귀를 준비해요
+sm.add_constant( | 회귀에 절편(시작값) 열을 붙여요
+smf.logit( | 예/아니오 결과를 예측하는 로지스틱 회귀를 준비해요
+smf.glm( | 결과의 종류(건수·비율 등)에 맞춘 회귀를 준비해요
+smf.poisson( | 건수를 예측하는 회귀를 준비해요
+smf.wls( | 줄마다 무게를 달리 주는 회귀를 준비해요
+smf.mixedlm( | 그룹마다 다른 출발점을 허용하는 회귀를 준비해요
+.fit( | 데이터에 맞춰 계산(학습)을 실제로 해요
+.predict( | 배운 모델로 새 값을 예측해요
+.predict_proba( | 분류마다 확률을 줘요
+.fit_transform( | 기준을 배우고 바로 바꿔 줘요
+.transform_ | 이미 배운 기준으로 바꿔 줘요
+.conf_int( | 계수의 95% 구간을 보여 줘요
+.score( | 모델이 얼마나 맞히는지 점수를 줘요
+train_test_split( | 자료를 공부용과 시험용으로 나눠요
+cross_val_score( | 공부용·시험용을 바꿔 가며 여러 번 점수를 매겨요
+cross_val_predict( | 각 줄을 '그 줄을 안 본 모델'로 예측해요
+KFold( | 자료를 몇 조각으로 나눠 번갈아 시험용으로 써요
+TimeSeriesSplit( | 늘 과거로 배우고 미래로 시험하도록 나눠요
+Pipeline( | 손질과 학습을 한 줄로 이어 붙여요
+make_pipeline( | 손질과 학습을 한 줄로 이어 붙여요
+ColumnTransformer( | 열마다 다른 손질을 해요
+StandardScaler( | 평균 0, 표준편차 1로 눈금을 맞춰요
+OneHotEncoder( | 글자 분류를 0과 1 열로 바꿔요
+SimpleImputer( | 빈칸을 평균이나 최빈값으로 채워요
+LogisticRegression( | 예/아니오를 확률로 예측하는 모델이에요
+LinearRegression( | 직선으로 숫자를 예측하는 모델이에요
+Ridge( | 계수가 너무 커지지 않게 누르는 회귀예요
+Lasso( | 덜 중요한 계수를 0으로 만드는 회귀예요
+RandomForestClassifier( | 나무 수백 그루의 투표로 분류해요
+RandomForestRegressor( | 나무 수백 그루의 평균으로 숫자를 예측해요
+DecisionTreeClassifier( | 질문을 이어 가며 나누는 나무 모델이에요
+HistGradientBoostingClassifier( | 앞 나무의 실수를 다음 나무가 고치는 모델이에요
+HistGradientBoostingRegressor( | 앞 나무의 실수를 다음 나무가 고치며 숫자를 예측해요
+GridSearchCV( | 설정값을 하나씩 바꿔 가며 가장 좋은 것을 찾아요
+RandomizedSearchCV( | 설정값을 무작위로 골라 가며 좋은 것을 찾아요
+KMeans( | 가까운 것끼리 정한 수만큼 묶어요
+PCA( | 여러 열을 적은 수의 축으로 줄여요
+IsolationForest( | 쉽게 따로 떨어지는 값을 이상값 후보로 봐요
+roc_auc_score( | 위험한 쪽을 더 높게 줄 세운 정도를 0.5~1로 재요
+average_precision_score( | 드문 쪽을 얼마나 잘 찾아내는지 재요
+confusion_matrix( | 맞힌 것과 틀린 것을 2×2 표로 세요
+brier_score_loss( | 예측 확률이 실제와 얼마나 다른지 재요
+log_loss( | 틀린 확률을 자신 있게 말할수록 크게 벌점을 줘요
+mean_absolute_error( | 예측이 평균 얼마나 빗나갔는지 재요
+permutation_importance( | 한 열을 뒤섞었을 때 성적이 얼마나 떨어지는지 봐요
+stats.ttest_ind( | 두 집단의 평균이 다른지 검정해요
+stats.ttest_rel( | 같은 대상의 전과 후를 짝지어 검정해요
+stats.ttest_1samp( | 평균이 정한 값과 다른지 검정해요
+stats.chi2_contingency( | 분류표의 두 기준이 서로 관련 있는지 검정해요
+stats.mannwhitneyu( | 순위로 두 집단을 비교해요
+stats.norm.ppf( | 정규분포에서 몇 % 지점의 값인지 찾아요
+stats.norm.cdf( | 정규분포에서 그 값 이하일 확률이에요
+stats.norm.sf( | 정규분포에서 그 값보다 클 확률이에요
+stats.pearsonr( | 상관계수와 p-value를 함께 구해요
+stats.spearmanr( | 순위로 상관을 구해요
+stats.bootstrap( | 자료를 여러 번 다시 뽑아 구간을 구해요
+proportions_ztest( | 두 비율이 다른지 검정해요
+proportion_confint( | 비율의 95% 구간을 구해요
+multipletests( | 검정을 여러 번 한 만큼 기준을 엄격하게 고쳐요
+KaplanMeierFitter( | 시간이 지나며 남은 비율을 구해요
+CoxPHFitter( | 무엇이 이탈을 앞당기는지 봐요
+SARIMAX( | 과거 값과 계절성으로 앞날을 예측해요
+adfuller( | 시계열의 평균이 출렁이지 않는지 검정해요
+plt.subplots( | 그림판(여러 칸도 가능)을 만들어요
+.plot( | 선으로 그려요
+.scatter( | 점으로 찍어요
+.hist( | 구간마다 개수를 막대로 그려요
+.barh( | 가로 막대로 그려요
+.bar( | 세로 막대로 그려요
+.imshow( | 숫자 표를 색으로 칠해요
+.boxplot( | 상자그림을 그려요
+.axvline( | 세로 기준선을 그어요
+.axhline( | 가로 기준선을 그어요
+duckdb.sql( | 파이썬 표에 바로 SQL을 써요
+json.loads( | 글자로 된 JSON을 파이썬 자료로 바꿔요
+json.dumps( | 파이썬 자료를 JSON 글자로 바꿔요
+requests.get( | 주소에 요청을 보내 자료를 받아요
+re.sub( | 규칙에 맞는 글자를 찾아 바꿔요
+re.findall( | 규칙에 맞는 글자를 모두 찾아요
+enumerate( | 목록을 돌며 번호도 함께 줘요
+zip( | 두 목록을 짝지어 돌아요
+lambda | 이름 없이 한 줄로 쓰는 작은 함수예요
+torch.tensor( | 숫자를 PyTorch가 계산할 수 있는 모양으로 바꿔요
+nn.Linear( | 입력에 무게를 곱해 더하는 층이에요
+nn.Sequential( | 층을 순서대로 이어 붙여요
+nn.Embedding( | 번호를 의미 있는 숫자 묶음으로 바꿔요
+nn.ReLU( | 음수를 0으로 만들어 꺾인 관계를 배우게 해요
+.backward( | 각 무게를 어느 쪽으로 고칠지 계산해요
+.zero_grad( | 앞에서 쌓인 기울기를 지워요
+opt.step( | 계산한 방향으로 무게를 조금 고쳐요
+torch.no_grad( | 학습 없이 계산만 해서 빠르게 해요
+mlflow.log_metric( | 실험 점수를 기록해요
+mlflow.start_run( | 실험 기록 하나를 시작해요
+~sql
+COUNT(DISTINCT | 서로 다른 값만 세요
+GROUP BY | 같은 값끼리 묶어요
+HAVING | 묶은 뒤의 결과에 조건을 걸어요
+LEFT JOIN | 왼쪽 표는 모두 남기고 짝이 없으면 빈칸으로 둬요
+INNER JOIN | 양쪽에 다 있는 것만 붙여요
+OVER ( | 줄 수를 줄이지 않고 옆에 계산값을 적어요
+PARTITION BY | 이 기준으로 나눠 따로 계산해요
+LAG( | 바로 앞 줄의 값을 가져와요
+LEAD( | 바로 다음 줄의 값을 가져와요
+ROW_NUMBER( | 줄마다 1, 2, 3… 번호를 붙여요
+RANK( | 순위를 매겨요. 같은 값은 같은 순위예요
+NTILE( | 줄을 같은 수의 묶음으로 나눠요
+COALESCE( | 빈칸이면 뒤의 값을 대신 써요
+CASE WHEN | 조건에 따라 다른 값을 적어요
+DATE_TRUNC( | 날짜를 그 달(주)의 첫날로 맞춰요
+DATE_DIFF( | 두 날짜 사이가 얼마인지 세요
+UNION ALL | 두 결과를 위아래로 이어 붙여요
+COUNTIF( | 조건에 맞는 줄만 세요
+UNNEST( | 한 칸에 든 목록을 여러 줄로 펼쳐요
+QUALIFY | 윈도우 계산 결과에 조건을 걸어요
+NULLIF( | 두 값이 같으면 빈칸으로 바꿔요. 0으로 나누기를 막을 때 써요
+WITH | 중간 결과에 이름을 붙여 단계로 나눠요
+EXISTS | 짝이 하나라도 있는지만 확인해요

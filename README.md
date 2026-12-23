@@ -1,13 +1,14 @@
 # da-ml-track
 
 DA/ML 학습 사이트의 빌드 코드와 원본이야. 사이트는 claude.ai 아티팩트로 배포해.
-- 아티팩트: https://claude.ai/artifact/6rr9Yq7zEezBunkc5jNHY6 (현재 Version 84)
+- 아티팩트: https://claude.ai/artifact/6rr9Yq7zEezBunkc5jNHY6 (현재 Version 85)
 - 예제 데이터는 한국 금융·공공 데이터(K-데이터)의 스키마를 본뜬 **생성 데이터**야. 수치를 실제 시장 수치로 쓰면 안 돼.
 
 ## 폴더
 | 폴더 | 내용 |
 |---|---|
 | `site/` | 배포 원본: `index.html`(개념 카드 RAW·실습 CODE·튜터) + `book/q1~q8.json`(1~8권 본문) + `book/img/`(그림) |
+| `text/` | 교재에 넣는 쉬운 설명(`qN.txt`: 이럴 때 써요·쉽게 말하면·코드 따라가기, `qN_math.txt`: 수식 말풀이, `glossary.txt`: 함수 풀이)과 분석법 모음집 원고(`methods/`) |
 | `kdata/` | K-데이터 생성기(`kdata.py`), 절 코드 실행·출력 채우기(`build.py`의 `run_body`, `build`), 숫자 대조(`numcheck.py`) |
 | `code/` | 버전별 변경 스크립트. 최근 것은 `v83_pf.py`(절 본문) · `v83_apply.py`(적용, v82 원본이 `v83/base/`에 있어야 함), 그 전은 `v81_rules.py`(치환 규칙) · `v81_apply.py` · `v81_fix_out.py` · `v81_verify.py` |
 | `test/` | Playwright 화면 테스트(`t_q1.js`, 전 절 점검 `t_v84.js` 등)와 절 id 목록 |
@@ -22,6 +23,13 @@ npm i playwright   # 화면 테스트용
 스크립트는 저장소 루트에서 실행한다고 가정해(상대 경로 `site/`, `kdata/` 등).
 
 ## 자주 하는 일
+- **교재 설명·모음집 고치기(v85 방식):** `text/`를 고친 뒤 차례로 실행해. 늘 v84 본문(커밋 `1ca231d`)에서 다시 만들어서 여러 번 돌려도 결과가 같아. `site/`를 직접 고치면 다음 실행 때 사라져.
+  ```bash
+  denv/bin/python code/v85_methods.py     # 모음집 코드 실행 → site/book/methods.json
+  python3 code/v85_apply.py 1 2 3 4 5 6 7 8 && python3 code/v85_check.py 1
+  python3 code/v85_ui.py                  # 화면 → site/index.html
+  node test/t_v85.js 390 0 1              # 화면 테스트(너비 조각 조각수)
+  ```
 - **문구 일괄 치환(v81 방식):** `code/v81_rules.py`에 규칙 추가 → `denv/bin/python code/v81_apply.py` → `denv/bin/python code/v81_fix_out.py`(apply 뒤에 꼭 다시 실행).
   - 주의: `v81_apply.py`는 v80 원본(`v81/site_v80_backup`, 저장소에 없음)에서 다시 만들어. 새 작업은 현재 `site/`를 원본으로 삼는 새 스크립트로 하는 게 안전해.
 - **출력 재실행 대조:** `denv/bin/python code/v81_verify.py`
