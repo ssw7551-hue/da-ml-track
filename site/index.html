@@ -475,6 +475,13 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .nav-item .nx { font-style: normal; white-space: pre; }
 @media (max-width: 900px) { .nav-group > .nav-item .nx { display: none; } }
 .x-lead { margin-bottom: 14px; }
+.x-terms { border-bottom: 1px solid var(--line); padding: 0 0 26px; margin-bottom: 8px; }
+.x-terms h2 { font-size: 1.08rem; margin: 0 0 8px; }
+.x-terms dl { margin: 0; display: grid; gap: 8px; }
+.x-terms dl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; }
+.x-terms dt { font-weight: 700; color: var(--accent); word-break: keep-all; }
+.x-terms dd { margin: 0; word-break: keep-all; }
+@media (max-width: 600px) { .x-terms dl div { grid-template-columns: 1fr; gap: 0; } }
 .x-seg { margin: 18px 0 4px; width: fit-content; max-width: 100%; }
 .x-chap td:first-child, .x-chap th { word-break: keep-all; overflow-wrap: normal; }
 .x-seg button { min-height: 44px; font-size: 0.97rem; }
@@ -3166,6 +3173,7 @@ function viewExam() {
   });
   const art = h("article", { class: "chap x-chap" },
     h("div", { class: "intro" }, h("section", null, h("h2", null, "이럴 때 써요"), h("ul", null, ...x.use.map(u => h("li", null, lineMd(u))))), h("section", { class: "easybox" }, h("h2", null, "쉽게 말하면"), h("p", null, lineMd(x.easy)))),
+    h("section", { class: "x-terms" }, h("h2", null, "처음 보는 말"), h("dl", null, ...x.terms.map(([a, b]) => h("div", null, h("dt", null, a), h("dd", null, b))))),
     parts.main,
     h("section", { class: "bsec", "data-sec": "흔한 실수" }, h("h2", null, "흔한 실수"), richMd(x.miss)),
     h("section", { class: "bsec exs", "data-sec": "짧은 문제" }, h("h2", null, "짧은 문제"), ...quiz),

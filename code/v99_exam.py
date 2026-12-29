@@ -30,7 +30,7 @@ def run_others(body, f):
     return re.sub(r"```(sql|java|c) run\n(.*?)```", fill, body, flags=re.S)
 def build(f):
     t = open(f, encoding="utf-8").read(); m = re.match(r"# ([a-z]-\w+) \| (.+?) \| (.+)\n", t); assert m, f
-    part = dict(re.findall(r"^@@(\w+)\n(.*?)(?=^@@\w+$|\Z)", t[m.end():], re.S | re.M)); assert list(part) == ["use", "easy", "body", "miss", "quiz", "write"], (f, list(part))
+    part = dict(re.findall(r"^@@(\w+)\n(.*?)(?=^@@\w+$|\Z)", t[m.end():], re.S | re.M)); assert list(part) == ["use", "easy", "terms", "body", "miss", "quiz", "write"], (f, list(part))
     body = part["body"].strip(); code = re.findall(r"```python\n(.*?)```", body, re.S); r = subprocess.run([sys.executable, "-c", RUN], input=json.dumps(code), capture_output=True, text=True, timeout=120, env={**os.environ, "PYTHONHASHSEED": "0"}); assert r.returncode == 0, (f, r.stderr[-900:]); out = iter(json.loads(r.stdout))
     def fill(m): o = next(out); assert o, (f, "결과가 없는 코드"); return m[0] + f"\n```output\n{o}\n```"
     body = re.sub(r"```python\n.*?```", fill, body, flags=re.S)
@@ -46,9 +46,9 @@ def build(f):
     wr = []
     for x in qa(part["write"]): a, *c = re.split(r"\n?^C: ", x["a"], flags=re.M); wr.append(dict(q=x["q"], a=a.strip(), c=[k.strip() for k in c])); assert len(c) >= 2, (f, x["q"])
     assert len(qa(part["quiz"])) == 3 and len(wr) in (2, 3), f
-    main = body.split("### 더 깊이")[0]; n = len(re.sub(r"```.*?```|\s", "", main, flags=re.S)); lines = sum(c.count("\n") for c in re.findall(r"```(?:python|c|sql|java)\n(.*?)```", main, re.S))
+    main = re.sub(r"^### 더 깊이.*?(?=^### (?!더 깊이)|\Z)", "", body, flags=re.S | re.M); terms = [l.split(" = ", 1) for l in part["terms"].strip().split("\n")]; assert 3 <= len(terms) <= 4 and all(len(x) == 2 for x in terms), f; n = len(re.sub(r"```.*?```|\s", "", main, flags=re.S)); lines = sum(c.count("\n") for c in re.findall(r"```(?:python|c|sql|java)\n(.*?)```", main, re.S))
     mins = round(1 + n / 250 + lines / 10)          # 본문 읽기 + 코드 한 줄에 6초
-    return dict(id=m[1], t=m[2], g=m[3], min=mins, use=re.findall(r"^- (.+)", part["use"], re.M), easy=part["easy"].strip(), body=body, miss=part["miss"].strip(), quiz=qa(part["quiz"]), write=wr)
+    return dict(id=m[1], t=m[2], g=m[3], min=mins, use=re.findall(r"^- (.+)", part["use"], re.M), easy=part["easy"].strip(), terms=terms, body=body, miss=part["miss"].strip(), quiz=qa(part["quiz"]), write=wr)
 os.makedirs(f"{R}/site/exam", exist_ok=True); from concurrent.futures import ThreadPoolExecutor
 for sub_ in ("algo", "cs"):
     with ThreadPoolExecutor(6) as ex: secs = list(ex.map(build, sorted(glob.glob(f"{R}/text/exam/{sub_}/*.md"))))
@@ -113,6 +113,7 @@ function viewExam() {
   });
   const art = h("article", { class: "chap x-chap" },
     h("div", { class: "intro" }, h("section", null, h("h2", null, "이럴 때 써요"), h("ul", null, ...x.use.map(u => h("li", null, lineMd(u))))), h("section", { class: "easybox" }, h("h2", null, "쉽게 말하면"), h("p", null, lineMd(x.easy)))),
+    h("section", { class: "x-terms" }, h("h2", null, "처음 보는 말"), h("dl", null, ...x.terms.map(([a, b]) => h("div", null, h("dt", null, a), h("dd", null, b))))),
     parts.main,
     h("section", { class: "bsec", "data-sec": "흔한 실수" }, h("h2", null, "흔한 실수"), richMd(x.miss)),
     h("section", { class: "bsec exs", "data-sec": "짧은 문제" }, h("h2", null, "짧은 문제"), ...quiz),
@@ -151,6 +152,13 @@ sub(".optsec { margin-top: 8px; }", """.x-rub { align-items: flex-start; font-si
 .nav-item .nx { font-style: normal; white-space: pre; }
 @media (max-width: 900px) { .nav-group > .nav-item .nx { display: none; } }
 .x-lead { margin-bottom: 14px; }
+.x-terms { border-bottom: 1px solid var(--line); padding: 0 0 26px; margin-bottom: 8px; }
+.x-terms h2 { font-size: 1.08rem; margin: 0 0 8px; }
+.x-terms dl { margin: 0; display: grid; gap: 8px; }
+.x-terms dl div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; }
+.x-terms dt { font-weight: 700; color: var(--accent); word-break: keep-all; }
+.x-terms dd { margin: 0; word-break: keep-all; }
+@media (max-width: 600px) { .x-terms dl div { grid-template-columns: 1fr; gap: 0; } }
 .x-seg { margin: 18px 0 4px; width: fit-content; max-width: 100%; }
 .x-chap td:first-child, .x-chap th { word-break: keep-all; overflow-wrap: normal; }
 .x-seg button { min-height: 44px; font-size: 0.97rem; }
