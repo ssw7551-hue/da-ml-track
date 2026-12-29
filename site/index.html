@@ -461,11 +461,13 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .goals li + li { margin-top: 4px; }
 .chap .md > h3:first-child { margin-top: 0; }
 .chap [data-sec], .chap .md h3 { scroll-margin-top: 88px; }
-.chap .md > details.deep { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; }
-.chap .md > details.deep + details.deep { margin-top: -1px; }
-.deep > summary { color: var(--fg); font-size: 1rem; }
-.deep-tag { color: var(--muted); font-weight: 500; }
-.deep > * + * { margin-top: 1.1em; }
+.deepbox { border-bottom: 1px solid var(--line); }
+.deepbox .md + .md { border-top: 1px solid var(--line); padding-top: 28px; }
+.exmore { margin-top: 14px; }
+.exs h2 small { color: var(--muted); font-size: 0.92rem; font-weight: 500; margin-left: 8px; letter-spacing: 0; }
+.optsec { margin-top: 8px; }
+.optsec > summary { cursor: pointer; padding: 12px 10px; min-height: 44px; color: var(--muted); font-size: 0.95rem; }
+.optsec > summary:hover { color: var(--accent); }
 .intro { display: grid; gap: 32px; padding-bottom: 36px; border-bottom: 1px solid var(--line); }
 .intro h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 8px; }
 .intro { font-size: 1.0625rem; }
@@ -797,7 +799,7 @@ Object.assign(CODE, {"q4-tsfm": {"lang": "python", "note": "준비: pip install 
 const TASK_ORDER = { crit: 1, review: 2, dash: 3, gate: 4 };
 
 /* ───────── 전체 구조: 흐름 단계 · 필수 경로 · 쉽게 읽기 ───────── */
-const MUST = new Set(["q1-pffirst", "q4-apiportal", "q4-apidatalab", "q4-pfpolicy", "q4-scenario", "q1-frame", "q1-kdata", "q1-olist", "q1-select", "q1-agg", "q1-join", "q1-cte", "q1-pandas", "q1-quality", "q1-center", "q1-spread", "q1-dist", "q1-metric", "q1-funnel", "q1-cohort", "q1-gate", "q2-prob", "q2-sampling", "q2-ci", "q2-test", "q2-ttest", "q2-chisq", "q2-power", "q2-multi", "q2-ab", "q2-srm", "q2-ratio", "q2-gate", "q3-linreg", "q3-diag", "q3-interact", "q3-biasvar", "q3-logit", "q3-classeval", "q3-cv", "q3-leak", "q3-mlflow", "q3-regul", "q3-tree", "q3-feature", "q3-imbal", "q3-explain", "q3-gate", "q3-ts", "q4-causal", "q4-did", "q4-psm", "q4-rfm", "q4-cluster", "q4-report", "q4-score", "q4-discrim", "q4-case", "q4-intake", "q4-story", "q4-gate", "q5-py", "q5-numpy", "q5-linalg", "q5-lsq", "q5-grad", "q5-gd", "q5-mle", "q5-gate", "q6-sklearn", "q6-choose", "q6-boost", "q6-tune", "q6-pca", "q6-calib", "q6-error", "q6-gate", "q7-tensor", "q7-mlp", "q7-optim", "q7-reg", "q7-cnn", "q7-transfer", "q7-embed", "q7-attn", "q7-transformer", "q7-gate", "q8-track", "q8-monitor", "q8-llm", "q8-rag", "q8-llmeval", "q8-risk", "q8-interview", "q8-gate"]);
+const MUST = new Set(["q1-frame", "q1-kdata", "q1-select", "q1-agg", "q1-join", "q1-cte", "q1-pandas", "q1-quality", "q1-center", "q1-spread", "q1-dist", "q1-outlier", "q1-corr", "q1-window", "q1-bias", "q1-metric", "q1-funnel", "q1-cohort", "q1-simpson", "q2-prob", "q2-sampling", "q2-ci", "q2-test", "q2-ttest", "q2-chisq", "q2-power", "q2-multi", "q2-ab", "q3-linreg", "q3-diag", "q3-collinear", "q3-biasvar", "q3-logit", "q3-classeval", "q3-cv", "q3-leak", "q3-tree", "q3-feature", "q3-imbal", "q3-explain", "q3-ts", "q4-causal", "q4-did", "q4-cluster", "q4-report", "q4-pubdata", "q4-story", "q4-score", "q4-discrim", "q4-scoremon", "q5-py", "q5-numpy", "q6-sklearn", "q6-boost", "q6-tune", "q6-error", "q6-choose", "q7-mlp", "q8-llm", "q8-interview", "q1-gate", "q2-gate", "q3-gate", "q4-gate", "q5-gate", "q6-gate", "q7-gate", "q8-gate"]);
 const STAGE_LABEL = ["질문", "꺼내기", "살펴보기", "판단", "전달"];
 const STAGE_HINT = ["무엇을 결정하려는지", "SQL·pandas로 데이터 가져오기", "요약·분포·품질 확인", "통계·모형으로 결론 내기", "보고·검토·운영"];
 const BOOK_LINES = [["1권", "데이터 꺼내서 보기", "SQL · pandas · 평균과 분포 · 지표"], ["2권", "이 차이가 진짜야?", "확률 · 검정 · A/B 테스트"], ["3권", "예측하고 설명하기", "회귀 · 분류 · 검증"], ["4권", "원인 찾기 + 실무 케이스", "인과 · 금융 · 보고"], ["5권", "밑에 깔린 수학", "선형대수 · 미분 · 최대우도"], ["6권", "머신러닝 제대로", "sklearn · 부스팅 · 기법 고르기"], ["7권", "딥러닝", "PyTorch · CNN · 트랜스포머"], ["8권", "실무로 연결", "배포 · 모니터링 · LLM · 면접"]];
@@ -810,30 +812,29 @@ function stageOf(c) {
   return 4;
 }
 const isMust = c => MUST.has(c.id);
-const easyOn = () => state.book.easy !== false;
-const mustOnly = () => state.book.mustOnly === true;
-const showInMust = c => isMust(c) || statusOf(c.id) > 0;
 function flowChip(c) {
   const st = stageOf(c), q = QUARTERS.findIndex(x => x.id === c.q) + 1;
   return h("span", { class: "flowchip", title: "전체 흐름에서 이 절의 위치" },
     h("span", { class: "fc-dots", "aria-hidden": "true" }, ...STAGE_LABEL.map((_, i) => h("i", { class: i + 1 === st ? "on" : "" }))),
-    `흐름 ${"①②③④⑤"[st - 1]} ${STAGE_LABEL[st - 1]} · ${q}권 ${c.month}개월차 · `, h("b", null, isMust(c) ? "필수" : "두 번째 바퀴"));
+    `흐름 ${"①②③④⑤"[st - 1]} ${STAGE_LABEL[st - 1]} · ${q}권 ${c.month}개월차 · `, h("b", null, isMust(c) ? "필수" : "선택"));
 }
-function easyFold(box) {
-  if (!easyOn()) return box;
-  let cur = null;
+// 본문에서 '더 깊이'와 같은 일을 하는 다른 코드를 빼서 글 끝 '심화 보기'로 옮긴다. 내용은 그대로다
+const KEEP_TABS = new Set(["q2-sqldrill", "q4-dbt"]);
+function splitDeep(box, id) {
+  const deep = h("div", { class: "md" }), alts = []; let on = false, title = "", nd = 0;
   for (const el of [...box.children]) {
     if (/^H[1-3]$/.test(el.tagName)) {
-      const t = el.textContent.trim();
-      if (el.tagName === "H3" && /^더 깊이/.test(t)) {
-        cur = h("details", { class: "deep" }, h("summary", null, h("span", { class: "deep-tag" }, "더 깊이 · 두 번째 읽을 때"), " ", t.replace(/^더 깊이\s*[:：]?\s*/, "")));
-        el.replaceWith(cur); continue;
-      }
-      cur = null;
+      const t = el.textContent.trim(); on = el.tagName === "H3" && /^더 깊이/.test(t);
+      if (on) { nd++; el.textContent = t.replace(/^더 깊이\s*[:：]?\s*/, ""); } else title = t;
     }
-    if (cur) cur.append(el);
+    if (on) deep.append(el);
+    else if (el.classList.contains("ctabs") && !KEEP_TABS.has(id)) {
+      const [, a, b] = el.children; a.hidden = b.hidden = false; [a, b].forEach(p => p.removeAttribute("role"));
+      el.replaceWith(a); alts.push([title, el._langs[1], b]);
+    }
   }
-  return box;
+  if (alts.length) deep.append(h("h3", null, "다른 방법으로 쓴 코드"), h("p", null, "본문과 같은 일을 다른 언어로 해 본 코드예요. 하나만 알아도 충분해요."), ...alts.flatMap(([t, l, el]) => [h("h4", null, `${t} · ${l}`), el]));
+  return { main: box, deep, nd, na: alts.length };
 }
 
 function flowMap() {
@@ -859,7 +860,7 @@ function flowMap() {
       h("div", { class: "fm-row fm-top", "aria-hidden": "true" }, h("span", { class: "fm-book" }), h("span", { class: "fm-cells" }, ...STAGE_LABEL.map((l, i) => h("span", { class: "fm-step" }, h("b", null, `${"①②③④⑤"[i]} ${l}`), h("small", null, STAGE_HINT[i])))), h("span", { class: "fm-prog" })),
       h("div", { class: "fm-year" }, "1년차 · 데이터 분석가"), ...rows.slice(0, 4),
       h("div", { class: "fm-year" }, "2년차 · 데이터 사이언티스트"), ...rows.slice(4)),
-    h("p", { class: "muted small" }, "처음 한 바퀴는 '필수'만 따라가도 돼요. 교재와 로드맵에서 '필수만 보기'를 켜면 나머지는 숨겨져요(이미 시작한 개념은 그대로 보여요)."));
+    h("p", { class: "muted small" }, "처음 한 바퀴는 '필수'만 따라가도 돼요. 나머지 글은 교재 목차와 로드맵의 '선택 글'에 접혀 있어요."));
 }
 
 /* 1권 K카드 전환 (v75): 실습 탭 */
@@ -1358,11 +1359,11 @@ function notionControls(c, turns) {
 const statusOf = id => state.progress[id] || 0;
 function counts(list = CONCEPTS) { return { done: list.filter(c => statusOf(c.id) === 2).length, total: list.length }; }
 // 다음 개념과 진도 계산은 핵심만 따른다 (심화는 원할 때)
-function nextConcept() { return CORE.find(c => statusOf(c.id) === 1) || CORE.find(c => MUST.has(c.id) && statusOf(c.id) !== 2) || CORE.find(c => statusOf(c.id) !== 2) || null; }
+function nextConcept() { return CORE.find(c => statusOf(c.id) === 1) || CONCEPTS.find(c => MUST.has(c.id) && statusOf(c.id) !== 2) || CORE.find(c => statusOf(c.id) !== 2) || null; }
 function monthsElapsed() { const s = new Date(state.startedAt + "T00:00:00"); return isNaN(s) ? 0 : Math.max(0, (Date.now() - s.getTime()) / (DAY * 30.44)); }
 function expectedDone() {
   const m = monthsElapsed(); let exp = 0;
-  for (let month = 1; month <= 24; month++) exp += CORE.filter(c => c.month === month).length * Math.min(1, Math.max(0, m - (month - 1)));
+  for (let month = 1; month <= 24; month++) exp += CONCEPTS.filter(c => isMust(c) && c.month === month).length * Math.min(1, Math.max(0, m - (month - 1)));
   return Math.round(exp);
 }
 function dueReviews() { const now = Date.now(); return Object.entries(state.reviews).filter(([id, r]) => BY_ID[id] && !r.mastered && r.due <= now).map(([id, r]) => ({ c: BY_ID[id], r })); }
@@ -1524,7 +1525,7 @@ window.addEventListener("unhandledrejection", e => showFatal((e.reason && (e.rea
 })();
 
 /* ───────── 대시보드 ───────── */
-const MINS = {"q1-frame":20,"q1-kdata":20,"q1-olist":17,"q1-model":20,"q1-git":16,"q1-select":18,"q1-agg":19,"q1-join":21,"q1-pandas":20,"q1-quality":19,"q1-cte":16,"q1-center":26,"q1-spread":23,"q1-dist":24,"q1-outlier":24,"q1-corr":25,"q1-bq":18,"q1-privacy":19,"q1-event":21,"q1-window":20,"q1-bias":24,"q1-metric":21,"q1-unit":21,"q1-funnel":21,"q1-cohort":24,"q1-simpson":24,"q1-bigdata":40,"q1-askdrill":30,"q1-pffirst":30,"q2-prob":24,"q2-sampling":24,"q2-ci":26,"q2-bootstrap":22,"q2-test":24,"q2-ttest":25,"q2-chisq":24,"q2-nonpar":21,"q2-power":27,"q2-multi":25,"q2-ab":28,"q2-srm":23,"q2-cuped":24,"q2-bayes":23,"q2-ratio":25,"q2-seq":23,"q2-sqldrill":117,"q3-linreg":38,"q3-diag":26,"q3-interact":23,"q3-collinear":25,"q3-biasvar":26,"q3-logit":29,"q3-poisson":25,"q3-classeval":28,"q3-modelcmp":23,"q3-cv":25,"q3-aic":22,"q3-leak":25,"q3-regul":25,"q3-tree":26,"q3-mlflow":24,"q3-feature":23,"q3-imbal":25,"q3-explain":28,"q3-predint":25,"q3-influence":20,"q3-transform":17,"q3-ftest":20,"q3-wls":16,"q4-causal":25,"q4-did":28,"q4-psm":27,"q4-rdd":24,"q4-synth":22,"q4-uplift":26,"q4-survey":22,"q3-ts":27,"q3-surv":27,"q3-anom":25,"q4-rfm":19,"q4-cluster":25,"q4-report":19,"q4-text":21,"q4-qual":20,"q4-ltv":24,"q4-attr":21,"q4-case":20,"q4-llm":22,"q4-spark":19,"q4-dbt":19,"q4-intake":18,"q4-tsml":27,"q4-pubdata":24,"q4-apiportal":25,"q4-apikosis":20,"q4-apidatalab":25,"q4-apisteam":25,"q4-pfpolicy":38,"q4-pfinterest":30,"q4-pfpipe":30,"q4-scenario":40,"q4-story":24,"q4-score":28,"q4-discrim":26,"q4-vintage":25,"q4-scoremon":26,"q4-arima":26,"q4-panel":25,"q4-realloan":30,"q4-realmacro":28,"q4-realpanel":26,"q4-readcap":35,"q4-ifrs9":40,"q4-supervise":35,"q4-tsfm":40,"q5-py":21,"q5-numpy":21,"q5-linalg":23,"q5-lsq":23,"q5-eig":23,"q5-grad":22,"q5-gd":22,"q5-mle":22,"q5-info":20,"q5-test":20,"q6-scratch":25,"q6-sklearn":22,"q6-knn":22,"q6-svm":22,"q6-boost":27,"q6-tune":25,"q6-pca":24,"q6-gmm":22,"q6-calib":25,"q6-error":24,"q6-recsys":26,"q6-compete":20,"q6-aidata":40,"q6-choose":60,"q6-choosecase":50,"q6-choosedrill":90,"q6-gbdt3":40,"q6-ebm":35,"q6-conformal":35,"q6-anomaly":35,"q6-cluster2":35,"q7-micro":26,"q7-tensor":21,"q7-mlp":28,"q7-optim":25,"q7-reg":25,"q7-cnn":26,"q7-transfer":22,"q7-embed":22,"q7-rnn":22,"q7-attn":23,"q7-transformer":23,"q7-tabular":22,"q7-tsdl":27,"q7-finxai":45,"q7-ssl":35,"q7-lora":35,"q8-track":18,"q8-bigml":19,"q8-mixed":25,"q8-bayes":26,"q8-dml":23,"q8-serve":17,"q8-docker":17,"q8-monitor":24,"q8-pipeline":17,"q8-llm":19,"q8-rag":19,"q8-llmeval":23,"q8-agent":14,"q8-risk":23,"q8-interview":18};
+const MINS = {"q1-frame":7,"q1-kdata":14,"q1-olist":8,"q1-model":8,"q1-git":4,"q1-select":6,"q1-agg":9,"q1-join":6,"q1-pandas":7,"q1-quality":7,"q1-cte":6,"q1-center":11,"q1-spread":8,"q1-dist":10,"q1-outlier":10,"q1-corr":11,"q1-bq":6,"q1-privacy":6,"q1-event":9,"q1-window":9,"q1-bias":8,"q1-metric":6,"q1-unit":5,"q1-funnel":11,"q1-cohort":13,"q1-simpson":10,"q1-bigdata":11,"q1-askdrill":8,"q1-pffirst":9,"q2-prob":8,"q2-sampling":7,"q2-ci":10,"q2-bootstrap":6,"q2-test":7,"q2-ttest":10,"q2-chisq":9,"q2-nonpar":7,"q2-power":9,"q2-multi":9,"q2-ab":10,"q2-srm":7,"q2-cuped":7,"q2-bayes":7,"q2-ratio":8,"q2-seq":6,"q2-sqldrill":11,"q3-linreg":19,"q3-diag":11,"q3-interact":8,"q3-collinear":10,"q3-biasvar":10,"q3-logit":13,"q3-poisson":11,"q3-classeval":12,"q3-modelcmp":8,"q3-cv":10,"q3-aic":8,"q3-leak":11,"q3-regul":10,"q3-tree":11,"q3-mlflow":9,"q3-feature":8,"q3-imbal":10,"q3-explain":12,"q3-predint":10,"q3-influence":9,"q3-transform":8,"q3-ftest":9,"q3-wls":9,"q4-causal":10,"q4-did":13,"q4-psm":12,"q4-rdd":10,"q4-synth":8,"q4-uplift":11,"q4-survey":7,"q3-ts":11,"q3-surv":12,"q3-anom":10,"q4-rfm":5,"q4-cluster":11,"q4-report":4,"q4-text":5,"q4-qual":5,"q4-ltv":8,"q4-attr":5,"q4-case":5,"q4-llm":5,"q4-spark":5,"q4-dbt":5,"q4-intake":5,"q4-tsml":9,"q4-pubdata":7,"q4-apiportal":8,"q4-apikosis":6,"q4-apidatalab":6,"q4-apisteam":8,"q4-pfpolicy":11,"q4-pfinterest":6,"q4-pfpipe":6,"q4-scenario":3,"q4-story":6,"q4-score":18,"q4-discrim":13,"q4-vintage":13,"q4-scoremon":13,"q4-arima":14,"q4-panel":13,"q4-realloan":14,"q4-realmacro":12,"q4-realpanel":13,"q4-readcap":14,"q4-ifrs9":13,"q4-supervise":12,"q4-tsfm":8,"q5-py":6,"q5-numpy":5,"q5-linalg":6,"q5-lsq":7,"q5-eig":7,"q5-grad":7,"q5-gd":7,"q5-mle":7,"q5-info":6,"q5-test":6,"q6-scratch":9,"q6-sklearn":9,"q6-knn":8,"q6-svm":9,"q6-boost":12,"q6-tune":12,"q6-pca":11,"q6-gmm":9,"q6-calib":13,"q6-error":11,"q6-recsys":12,"q6-compete":10,"q6-aidata":15,"q6-choose":33,"q6-choosecase":17,"q6-choosedrill":7,"q6-gbdt3":9,"q6-ebm":8,"q6-conformal":7,"q6-anomaly":8,"q6-cluster2":7,"q7-micro":11,"q7-tensor":9,"q7-mlp":14,"q7-optim":13,"q7-reg":12,"q7-cnn":13,"q7-transfer":10,"q7-embed":10,"q7-rnn":10,"q7-attn":10,"q7-transformer":9,"q7-tabular":10,"q7-tsdl":11,"q7-finxai":20,"q7-ssl":7,"q7-lora":7,"q8-track":7,"q8-bigml":6,"q8-mixed":12,"q8-bayes":12,"q8-dml":10,"q8-serve":6,"q8-docker":4,"q8-monitor":13,"q8-pipeline":5,"q8-llm":5,"q8-rag":6,"q8-llmeval":10,"q8-agent":14,"q8-risk":11,"q8-interview":6};
 // 권마다 그 권에서 다루는 그림 하나: 분포, 두 집단, 회귀, 이중차분, 경사하강, 나무, 합성곱, 관리도
 const COVERS = [["#f6ecee", "#8a2433", "#8a2433"], ["#8a2433", "#ffffff", "#ffd3da"], ["#e6eeec", "#1c4a45", "#b83246"], ["#241a1d", "#ffffff", "#ff8fa0"], ["#ebe7f4", "#43336f", "#b83246"], ["#f7e9df", "#6a3413", "#a3263a"], ["#1d3150", "#ffffff", "#ffb3bf"], ["#e4edf6", "#21385c", "#b83246"]];
 // 얇은 선으로 그린 도판. 흐린 눈금과 넓은 면은 배경, 굵은 선 하나만 그 권의 주제
@@ -1570,7 +1571,7 @@ const volOf = c => QUARTERS.findIndex(q => q.id === c.q);
 // 이어서 읽을 절: 읽던 절이 남았으면 그 절, 아니면 그 뒤에서 안 읽은 필수 절
 function readingQueue() {
   const last = BY_ID[state.book.last], from = last ? BOOK_SECS.indexOf(last) : -1;
-  const todo = BOOK_SECS.filter(c => c.level === "core" && isMust(c) && !state.book.read[c.id]);
+  const todo = BOOK_SECS.filter(c => isMust(c) && !state.book.read[c.id]);
   const later = [...todo.filter(c => BOOK_SECS.indexOf(c) > from), ...todo.filter(c => BOOK_SECS.indexOf(c) < from)];
   return from >= 0 && !state.book.read[last.id] ? [last, ...later] : later;
 }
@@ -1585,8 +1586,8 @@ function viewHome() {
     list.length > 1 ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "다음에 읽을 글"), h("p", null, "순서대로 읽으면 돼요")), h("div", { class: "hlist" }, ...list.slice(1, 4).map(c => item(c, () => openBook(c.id))))) : null,
     due.length ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, `오늘 복습 ${due.length}개`), h("p", null, "잊기 전에 한 번 더 떠올려요")), h("div", { class: "hlist" }, ...due.slice(0, 3).map(({ c }) => item(c, () => go("review"))))) : null,
     h("section", { class: "hsec one" }, h("div", { class: "hsec-h" }, h("h2", null, "여덟 권으로 배워요"), h("p", null, "1~4권은 데이터 분석가, 5~8권은 데이터 사이언티스트 과정이에요")),
-      h("div", { class: "shelf" }, ...QUARTERS.map((q, i) => { const secs = BOOK_SECS.filter(c => c.q === q.id), n = secs.filter(c => state.book.read[c.id]).length;
-        return h("button", { class: "vol-c", style: coverVars(i), onclick: () => jumpVol(q.id) }, h("i", null, coverArt(i)), h("b", null, `${i + 1}권. ${BOOK_LINES[i][1]}`), h("span", null, BOOK_LINES[i][2]), h("small", null, n ? `${secs.length}개 글 중 ${n}개 읽음` : `${secs.length}개 글`)); })))];
+      h("div", { class: "shelf" }, ...QUARTERS.map((q, i) => { const secs = BOOK_SECS.filter(c => c.q === q.id && isMust(c)), n = secs.filter(c => state.book.read[c.id]).length;
+        return h("button", { class: "vol-c", style: coverVars(i), onclick: () => jumpVol(q.id) }, h("i", null, coverArt(i)), h("b", null, `${i + 1}권. ${BOOK_LINES[i][1]}`), h("span", null, BOOK_LINES[i][2]), h("small", null, n ? `필수 ${secs.length}개 중 ${n}개 읽음` : `필수 글 ${secs.length}개`)); })))];
 }
 
 /* ───────── 로드맵 ───────── */
@@ -1618,20 +1619,19 @@ let volOpen = null;
 function jumpVol(id) { volOpen = id; go("roadmap"); setTimeout(() => { const el = document.getElementById("sec-" + id); if (el) el.scrollIntoView({ block: "start" }); }, 0); }
 function viewRoadmap() {
   const head = h("div", { class: "page-head" }, h("h1", null, "로드맵"), h("p", null, "2년 과정을 여덟 권으로 나눴어요. 권을 누르면 개념과 과제가 펼쳐져요."));
-  const mustBar = h("div", { class: "readtips" }, h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: mustOnly(), onchange: e => { state.book.mustOnly = e.target.checked; save(); render(); } }), "필수만 보기"), h("span", { class: "muted small" }, "처음 한 바퀴는 필수만 따라가도 돼요. 이미 시작한 개념은 그대로 보여요."));
   const secs = QUARTERS.map(q => {
-    const list = CONCEPTS.filter(c => c.q === q.id && (!mustOnly() || showInMust(c))), c = counts(list);
+    const every = CONCEPTS.filter(c => c.q === q.id), list = every.filter(isMust), opt = every.filter(x => !isMust(x)), c = counts(list);
     const theory = list.filter(x => !IS_TASK(x)), tasks = list.filter(IS_TASK).sort((a, b) => TASK_ORDER[a.type] - TASK_ORDER[b.type] || a.month - b.month);
     const theoryMonths = [...new Set(theory.map(x => x.month))], proj = PROJ_OF_Q[q.id];
     const crow = x => h("button", { class: "crow", onclick: () => IS_TASK(x) ? openConcept(x.id) : openBook(x.id) },
       h("span", { class: "sdot s" + statusOf(x.id), "aria-label": STATUS[statusOf(x.id)] }),
-      h("b", null, x.title, x.level === "adv" ? h("span", { class: "pill", style: "margin-left:8px;vertical-align:1px" }, "심화") : null, isMust(x) ? h("span", { class: "mustpill" }, "필수") : null),
+      h("b", null, x.title, null),
       h("span", { class: "g" }, x.gist),
       typePill(x.type),
       h("span", { class: "muted", "aria-hidden": "true" }, "→"));
     const vi = QUARTERS.indexOf(q);
     return h("details", { class: "fold", id: "sec-" + q.id, open: volOpen === q.id },
-      h("summary", null, h("b", null, `${vi + 1}권. ${BOOK_LINES[vi][1]}`), h("small", null, `${c.done} / ${c.total}`), h("span", null, `${q.title} · ${q.months}`)),
+      h("summary", null, h("b", null, `${vi + 1}권. ${BOOK_LINES[vi][1]}`), h("small", null, `필수 ${c.done} / ${c.total}`), h("span", null, `${q.title} · ${q.months}`)),
       h("div", { class: "fold-b" },
         h("p", { class: "fg2" }, q.intro), h("p", { class: "small muted" }, "실습 데이터 · " + q.data), bar(c.done, c.total),
       h("div", { class: "qsplit" },
@@ -1639,19 +1639,20 @@ function viewRoadmap() {
           h("div", { class: "qcol-h" }, h("span", { class: "eyebrow" }, "이론 · 개념"), h("span", { class: "muted small" }, "개월차 순서로 읽고 이해해요")),
           ...theoryMonths.map(m => h("div", { class: "month" },
             h("div", { class: "month-h" }, `${m}개월차`),
-            ...theory.filter(x => x.month === m).map(crow)))),
+            ...theory.filter(x => x.month === m).map(crow))),
+          opt.length ? h("details", { class: "optsec" }, h("summary", null, `선택 ${opt.length}개`), ...opt.map(crow)) : null),
         h("div", { class: "qcol" },
           h("div", { class: "qcol-h" }, h("span", { class: "eyebrow" }, "실습 · 프로젝트와 과제"), h("span", { class: "muted small" }, "배운 개념을 질문 하나에 써 봐요")),
           proj ? projCard(proj, true) : null,
           ...CONTESTS.filter(p => p.q === q.id).map(p => projCard(p, true)),
           tasks.length ? h("div", { class: "month" },
-            h("div", { class: "month-h" }, "비평 · 코드 리뷰 · 대시보드 · 관문"),
+            h("div", { class: "month-h" }, "관문"),
             ...tasks.map(crow)) : null))));
   });
   const fold = (t, d, ...k) => h("details", { class: "fold" }, h("summary", null, h("b", null, t), h("small"), h("span", null, d)), h("div", { class: "fold-b" }, ...k));
   const steps = [["개념", "비유로 직관을 잡고, 꼭 필요한 수식만 봐요."], ["활용·근거", "현업과 연구에서 어떻게 쓰이는지 출처와 함께 봐요."], ["실습", "실습 코드를 단계별로 읽고 이해한 뒤, 직접 다시 써요."], ["리뷰", "정확성·검증·방법 선택 근거·해석을 피드백받아요."], ["인출", "지난 개념과 연결된 질문에 스스로 답해요."]];
   const sec = (t, d) => h("div", { class: "year-banner" }, h("h2", null, t), h("p", null, d));
-  return [head, mustBar,
+  return [head,
     sec("1년차 · 데이터 분석가", "SQL·통계·실험·인과로 '근거 있는 판단'을 만드는 해예요. SQL은 직접 쓰고, Python은 읽고 이해한 뒤 다시 써 봐요."), h("div", { class: "folds" }, ...secs.slice(0, 4)),
     sec("2년차 · 머신러닝·딥러닝을 쓰는 데이터 사이언티스트", "수학과 코드를 직접 써서 모형을 만들고, 딥러닝을 학습하고, 반복 측정·대용량 데이터에서 고급 통계·인과 ML로 의사결정까지 연결하는 해예요. 서비스 배포는 선택이에요. 1년차 핵심을 끝낸 뒤 시작해요."), h("div", { class: "folds" }, ...secs.slice(4)),
     sec("더 알아보기", "필요할 때만 펼쳐 보세요."), h("div", { class: "folds" },
@@ -1659,7 +1660,7 @@ function viewRoadmap() {
       fold("전체 지도", "분석의 다섯 걸음과 여덟 권", flowMap()),
       fold("직무별 준비 경로", "어디까지 하면 어떤 직무에 지원할 수 있나요", jobPaths()),
       fold("개념 하나를 공부하는 순서", "AI 튜터도 이 순서로 진행해요", h("div", { class: "steps" }, ...steps.map(([t, d]) => h("div", { class: "step" }, h("b", null, t), h("p", null, d))))),
-      fold("로드맵 보는 법", "표시와 순서의 뜻", h("p", { class: "fg2" }, "2년을 여덟 개의 질문으로 나눴어요. 분기마다 왼쪽은 이론(개념), 오른쪽은 실습(그 질문을 끝까지 푸는 분기 프로젝트와 비평·코드 리뷰·대시보드·관문)이에요. 프로젝트 단계마다 쓰는 개념이 연결돼 있어서, 개념을 배우다가 바로 어디에 쓰는지 볼 수 있어요. 1년차(Q1~Q4)는 데이터 분석가, 2년차(Q5~Q8)는 머신러닝·딥러닝을 쓰는 데이터 사이언티스트 과정이에요. '직무별 준비 경로'에서 어디까지 하면 되는지 먼저 확인하세요. 개념을 누르면 쉬운 설명, 실무 활용, 자주 하는 실수, 참고자료를 볼 수 있어요. 동그라미는 진행 상태예요. 빈 원은 미학습, 주황은 학습 중, 채워진 원은 완료예요. '심화' 표시는 선택 과목이라 진도 계산에 들어가지 않아요. 핵심을 먼저 끝내고 관심 있는 것만 골라 들으세요.")))];
+      fold("로드맵 보는 법", "표시와 순서의 뜻", h("p", { class: "fg2" }, "2년을 여덟 개의 질문으로 나눴어요. 분기마다 왼쪽은 이론(개념), 오른쪽은 실습(그 질문을 끝까지 푸는 분기 프로젝트와 비평·코드 리뷰·대시보드·관문)이에요. 프로젝트 단계마다 쓰는 개념이 연결돼 있어서, 개념을 배우다가 바로 어디에 쓰는지 볼 수 있어요. 1년차(Q1~Q4)는 데이터 분석가, 2년차(Q5~Q8)는 머신러닝·딥러닝을 쓰는 데이터 사이언티스트 과정이에요. '직무별 준비 경로'에서 어디까지 하면 되는지 먼저 확인하세요. 개념을 누르면 쉬운 설명, 실무 활용, 자주 하는 실수, 참고자료를 볼 수 있어요. 동그라미는 진행 상태예요. 빈 원은 미학습, 주황은 학습 중, 채워진 원은 완료예요. '선택 글'은 진도 계산에 들어가지 않아요. 필수를 먼저 끝내고 관심 있는 것만 골라 읽으세요.")))];
 }
 
 
@@ -1768,7 +1769,7 @@ let codePref = (() => { try { return localStorage.getItem("da-code-lang"); } cat
 // SQL·Python 두 언어로 같은 계산을 보여 주는 탭. 고른 언어는 화면의 모든 탭에 함께 적용되고 이 브라우저에 기억된다
 function codeTabs(a, b) {
   const items = [a, b];
-  const wrap = h("div", { class: "ctabs" });
+  const wrap = h("div", { class: "ctabs" }); wrap._langs = items.map(it => LANG_LABEL[it.lang] || it.lang);
   const panels = items.map(it => { const p = codeBlock(it.code, it.lang); p.setAttribute("role", "tabpanel"); return p; });
   const pick = lang => {
     codePref = lang;
@@ -2120,11 +2121,9 @@ function showMemo(on) {
 function openNotes() { showNotes = true; go("book"); }
 // 전체 목차는 옆에서 열리는 창으로
 function openToc() {
-  const c = BY_ID[bookId] || BOOK_SECS[0], d = h("dialog", { class: "tocd", "aria-label": "전체 목차", onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } });
-  const tip = (label, on, set) => h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: on, onchange: e => { set(e.target.checked); save(); render(); d.close(); openToc(); } }), label);
+  const c = BY_ID[bookId] || BOOK_SECS[0], mustSecs = BOOK_SECS.filter(isMust), d = h("dialog", { class: "tocd", "aria-label": "전체 목차", onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } });
   d.append(h("div", { class: "tocd-h" }, h("h2", null, "전체 목차"), h("button", { class: "btn quiet", type: "button", onclick: () => d.close() }, "닫기")),
-    h("p", { class: "muted small" }, `${BOOK_SECS.length}개 글 중 ${Object.keys(state.book.read).filter(id => BY_ID[id]).length}개 읽음`),
-    h("div", { class: "readtips" }, tip("필수만 보기", mustOnly(), v => { state.book.mustOnly = v; }), tip("쉽게 읽기(어려운 부분 접기)", easyOn(), v => { state.book.easy = v; })),
+    h("p", { class: "muted small" }, `필수 글 ${mustSecs.length}개 중 ${mustSecs.filter(x => state.book.read[x.id]).length}개 읽었어요`),
     bookToc(c));
   d.querySelectorAll(".sec").forEach(b => b.addEventListener("click", () => d.close()));
   document.body.append(d); d.showModal();
@@ -2139,20 +2138,18 @@ function spy() {
 }
 window.addEventListener("scroll", () => { if (!spyWait) { spyWait = true; requestAnimationFrame(spy); } }, { passive: true });
 function bookToc(c) {
-  return h("div", { class: "toc" },
-    ...QUARTERS.map((qq, vi) => {
-      const secs = BOOK_SECS.filter(x => x.q === qq.id), done = secs.filter(x => state.book.read[x.id]).length;
-      const months = [...new Set(CONCEPTS.filter(x => x.q === qq.id).map(x => x.month))].sort((a, b) => a - b);
-      return h("details", { class: "vol", open: qq.id === c.q },
-        h("summary", null, h("span", null, `${vi + 1}권 · ${qq.sub}`), h("small", null, `${done}/${secs.length}`)),
-        ...months.flatMap((m, mi) => [
-          h("div", { class: "chap-h" }, `${vi + 1}.${mi + 1}장 · ${m}개월차`),
-          ...CONCEPTS.filter(x => x.q === qq.id && x.month === m && (!mustOnly() || showInMust(x) || x.id === c.id)).map(x => IS_TASK(x)
-            ? h("button", { class: "sec task", type: "button", onclick: () => openConcept(x.id) }, h("span", null, "과제"), h("span", null, x.title + " ↗"))
-            : h("button", { "data-id": x.id, class: "sec" + (state.book.notes[x.id] ? " hasmemo" : "") + (state.book.read[x.id] ? " read" : "") + (bookLoad[x.q] === "ok" && !BOOK[x.id] ? " empty" : ""), type: "button", "aria-current": x.id === c.id ? "page" : null, onclick: () => openBook(x.id) },
-                h("span", null, secNo(x)), h("span", null, x.title + (x.level === "adv" ? " (심화)" : ""), isMust(x) ? h("span", { class: "mustpill" }, "필수") : null)))
-        ]));
-    }));
+  const row = x => IS_TASK(x)
+    ? h("button", { class: "sec task", type: "button", onclick: () => openConcept(x.id) }, h("span", null, "과제"), h("span", null, x.title + " ↗"))
+    : h("button", { "data-id": x.id, class: "sec" + (state.book.notes[x.id] ? " hasmemo" : "") + (state.book.read[x.id] ? " read" : "") + (bookLoad[x.q] === "ok" && !BOOK[x.id] ? " empty" : ""), type: "button", "aria-current": x.id === c.id ? "page" : null, onclick: () => openBook(x.id) },
+        h("span", null, secNo(x)), h("span", null, x.title));
+  return h("div", { class: "toc" }, ...QUARTERS.map((qq, vi) => {
+    const all = CONCEPTS.filter(x => x.q === qq.id), must = all.filter(isMust), opt = all.filter(x => !isMust(x)), secs = must.filter(x => !IS_TASK(x));
+    const months = [...new Set(all.map(x => x.month))].sort((a, b) => a - b);
+    return h("details", { class: "vol", open: qq.id === c.q },
+      h("summary", null, h("span", null, `${vi + 1}권 · ${qq.sub}`), h("small", null, `${secs.filter(x => state.book.read[x.id]).length}/${secs.length}`)),
+      ...months.flatMap((m, mi) => { const list = must.filter(x => x.month === m); return list.length ? [h("div", { class: "chap-h" }, `${vi + 1}.${mi + 1}장 · ${m}개월차`), ...list.map(row)] : []; }),
+      opt.length ? h("details", { class: "optsec", open: opt.includes(c) }, h("summary", null, `선택 글 ${opt.length}개`), ...opt.map(row)) : null);
+  }));
 }
 function viewBook() {
   if (showNotes) return [h("div", { class: "page-head" }, h("h1", null, "내 메모"), h("div", null, h("button", { class: "btn", type: "button", onclick: () => { showNotes = false; render(); } }, "← 교재로 돌아가기"))), notesIndex()];
@@ -2163,11 +2160,11 @@ function viewBook() {
   const q = QUARTERS.find(x => x.id === c.q), vol = QUARTERS.indexOf(q) + 1;
   if (!bookLoad[c.q]) loadBook(c.q);
   const B = BOOK[c.id], read = !!state.book.read[c.id];
-  const i = BOOK_SECS.indexOf(c), prev = BOOK_SECS[i - 1], next = BOOK_SECS[i + 1];
+  const i = BOOK_SECS.indexOf(c), prev = BOOK_SECS.slice(0, i).filter(isMust).pop(), next = BOOK_SECS.slice(i + 1).find(isMust);
 
   // 본문
   const head = h("div", { class: "chap-head" },
-    h("p", { class: "meta" }, `${vol}권 ${secNo(c)} · ${MINS[c.id] || 10}분 · `, h("b", null, c.level === "adv" ? "심화" : isMust(c) ? "필수" : "두 번째 바퀴"), read ? " · 읽음 ✓" : ""),
+    h("p", { class: "meta" }, `${vol}권 ${secNo(c)} · ${MINS[c.id] || 10}분 · `, h("b", null, isMust(c) ? "필수" : "선택"), read ? " · 읽음 ✓" : ""),
     h("h1", null, c.title), h("p", { class: "sub" }, c.gist));
   let body;
   if (!B && (bookLoad[c.q] === "loading" || !bookLoad[c.q])) body = [h("p", { class: "muted" }, "본문을 불러오는 중이에요…")];
@@ -2177,7 +2174,7 @@ function viewBook() {
       h("div", { class: "md" }, h("p", null, h("b", null, "핵심: "), c.gist), h("p", null, h("b", null, "쉽게 말하면: "), c.easy)),
       h("div", { class: "row" }, h("button", { class: "btn primary", onclick: () => openConcept(c.id) }, "개념 카드 보기", h("span", { class: "arrow" }, "↗"))))];
   else {
-    const exDone = new Set(state.book.ex[c.id] || []);
+    const parts = splitDeep(richMd(B.body), c.id), exDone = new Set(state.book.ex[c.id] || []);
     const exCards = () => B.exercises.map((e, k) => {
           const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(e.a));
           const card = h("div", { class: "ex" + (exDone.has(k) ? " done" : "") },
@@ -2193,20 +2190,27 @@ function viewBook() {
             ans);
           return card;
         });
+    // 처음에는 3개만. 이미 뒤쪽 문제를 풀었으면 모두 보여 준다
+    const exSection = () => {
+      const cards = exCards(), all = [...exDone].some(k => k > 2), rest = all ? [] : cards.slice(3);
+      const more = rest.length ? h("button", { class: "btn exmore", type: "button", onclick: () => { more.replaceWith(...rest); rest.forEach(x => mathQueue.push(x)); typesetMath(); rest[0].querySelector("button").focus({ preventScroll: true }); } }, `문제 ${rest.length}개 더 풀기`) : null;
+      return h("section", { class: "bsec exs", "data-sec": "연습 문제" }, h("h2", null, "연습 문제", exDone.size ? h("small", null, `${exDone.size}개 풀었어요`) : null), ...(all ? cards : cards.slice(0, 3)), more);
+    };
     body = [
       B.use || B.easy ? h("div", { class: "intro" },
         B.use ? h("section", null, h("h2", null, "이럴 때 써요"), h("ul", null, ...B.use.map(x => h("li", null, lineMd(x))))) : null,
         B.easy ? h("section", { class: "easybox" }, h("h2", null, "쉽게 말하면"), h("p", null, lineMd(B.easy))) : null) : null,
       B.goals && B.goals.length ? h("details", { class: "goals" }, h("summary", null, `학습 목표 ${B.goals.length}개`), h("ul", null, ...B.goals.map(g => h("li", null, g)))) : null,
-      easyFold(richMd(B.body)),
+      parts.main,
       B.methods && B.methods.length ? h("section", { class: "bsec" }, h("h2", null, "분석법 모음집에서 한 번에 보기"),
         h("div", { class: "row" }, ...B.methods.map(([id, name]) => h("button", { class: "btn", type: "button", onclick: () => openMethod(id) }, name + " →")))) : null,
       B.practice ? h("section", { class: "bsec", "data-sec": "실무에서는" }, h("h2", null, "실무에서는"), richMd(B.practice)) : null,
       B.pitfalls ? h("section", { class: "bsec", "data-sec": "흔한 실수" }, h("h2", null, "흔한 실수"), richMd(B.pitfalls)) : null,
-      B.exercises && B.exercises.length ? h("details", { class: "fold exs", "data-sec": "연습 문제", ontoggle: ev => { const b = ev.currentTarget.lastChild; if (ev.currentTarget.open && !b.firstChild) { b.append(...exCards()); typesetMath(); } } },
-        h("summary", null, h("b", null, `연습 문제 ${B.exercises.length}개`), h("small", null, exDone.size ? `${exDone.size}개 풀었어요` : ""), h("span", null, "읽은 내용을 바로 써 봐요")), h("div", { class: "fold-b" })) : null,
-      h("section", { class: "bsec" }, h("h2", null, "더 읽기"),
-        h("ul", { class: "md" }, h("li", null, c.ref), ...(B.more || []).map(m => h("li", null, m.url ? h("a", { href: m.url, target: "_blank", rel: "noopener noreferrer" }, m.label + " ↗") : m.label)))),
+      B.exercises && B.exercises.length ? exSection() : null,
+      h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } },
+        h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, [parts.nd ? `더 깊이 ${parts.nd}개` : "", parts.na ? `다른 방법 코드 ${parts.na}개` : "", "참고 자료"].filter(Boolean).join(" · ") + ". 처음엔 건너뛰어도 괜찮아요")),
+        h("div", { class: "fold-b" }, parts.deep.firstChild ? parts.deep : null, h("div", { class: "md" }, h("h3", null, "참고 자료"),
+          h("ul", null, h("li", null, c.ref), ...(B.more || []).map(m => h("li", null, m.url ? h("a", { href: m.url, target: "_blank", rel: "noopener noreferrer" }, m.label + " ↗") : m.label)))))),
     ];
   }
   const labKey = c.lab === "outlier" ? "reg" : c.lab;
@@ -3317,6 +3321,7 @@ function currentQuarterLabel() {
   return `${q.label} 진행 중 · 관문 ${statusOf(gate.id) === 2 ? "통과" : "미통과"}`;
 }
 function viewLog() {
+  const mustN = counts(CONCEPTS.filter(isMust));
   const template = `현재 분기·관문: ${currentQuarterLabel()}\n완료 개념: \n막힌 지점: \n다음 시작점: `;
   const ta = h("textarea", { id: "logInput", style: "min-height:140px" });
   ta.value = lsGet("da-log-draft") || template;
@@ -3335,7 +3340,7 @@ function viewLog() {
         h("button", { class: "btn quiet", onclick: () => { ta.value = template; lsSet("da-log-draft", ""); } }, "양식으로 되돌리기")),
       nJob.target === "log" && (nJob.err || nJob.done) ? h("p", { class: nJob.err ? "note warn" : "note" }, nJob.err || nJob.done, " ", nJob.done ? notionRootLink() : null) : null),
     h("section", { class: "card" }, h("h3", null, "진도"),
-      h("p", { class: "fg2" }, `${counts().total}개 개념 중 ${counts().done}개 완료 · 계획상 지금쯤 핵심 ${expectedDone()}개`), bar(counts().done, counts().total),
+      h("p", { class: "fg2" }, `필수 글 60개와 관문 8개, 모두 ${mustN.total}개 중 ${mustN.done}개 완료 · 계획상 지금쯤 ${expectedDone()}개`), bar(mustN.done, mustN.total),
       h("div", { class: "row" }, h("label", { for: "startDate" }, "시작일"),
         h("input", { id: "startDate", type: "date", value: state.startedAt, style: "border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;background:var(--surface)", onchange: e => { if (e.target.value) { state.startedAt = e.target.value; save(); render(); } } }),
         notionRootLink("btn quiet"),

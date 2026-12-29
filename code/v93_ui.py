@@ -487,5 +487,121 @@ s = s[:i] + r'''  const foot = h("div", { class: "stack", style: "gap:24px" },
   setTimeout(() => { typesetMath(); spy(); }, 0);
   return [h("div", { class: "book" }, head, rail, art, h("div", { class: "memo-slot" }, memoOn ? memoPanel(c) : null))];''' + s[j:]
 fn("readingTips", "")
+
+# ── 덜어내기(v95): 필수 60절만 먼저, 어려운 부분은 글 끝 '심화 보기' 하나로, 연습 문제는 3개 먼저 ──
+MUST60 = ["q1-" + x for x in "frame kdata select agg join cte pandas quality center spread dist outlier corr window bias metric funnel cohort simpson".split()] \
+    + ["q2-" + x for x in "prob sampling ci test ttest chisq power multi ab".split()] \
+    + ["q3-" + x for x in "linreg diag collinear biasvar logit classeval cv leak tree feature imbal explain ts".split()] \
+    + ["q4-" + x for x in "causal did cluster report pubdata story score discrim scoremon".split()] \
+    + ["q5-py", "q5-numpy", "q6-sklearn", "q6-boost", "q6-tune", "q6-error", "q6-choose", "q7-mlp", "q8-llm", "q8-interview"]
+assert len(set(MUST60)) == 60 and all(k in mins for k in MUST60)
+cut("const MUST = new Set([", "\n", "const MUST = new Set(" + json.dumps(MUST60 + [f"q{i}-gate" for i in range(1, 9)]) + ");")
+
+# 읽는 시간: 심화로 옮긴 부분과 연습 문제를 뺀 글자 수로 어림한다(글 1분 500자, 코드·결과 1분 1,500자)
+KEEP_TABS = ["q2-sqldrill", "q4-dbt"]
+def read_min(k, v):
+    b = "".join(p for p in re.split(r"(?m)^(?=### )", v["body"]) if not p.startswith("### 더 깊이"))
+    if k not in KEEP_TABS: b = re.sub(r"(?ms)^```\w+ alt\n.*?^```", "", b)
+    blocks = re.findall(r"(?ms)^```([^\n]*)\n(.*?)^```", b); code = sum(len(c) for l, c in blocks if l != "walk"); walk = sum(len(c) for l, c in blocks if l == "walk")
+    text = re.sub(r"(?ms)^```.*?^```", "", b) + (v.get("practice") or "") + (v.get("pitfalls") or "") + (v.get("easy") or "") + "".join(v.get("use") or [])
+    return max(3, round((len(text) + walk) / 500 + code / 1500))
+rmins = {k: read_min(k, v) for q in range(1, 9) for k, v in json.load(open(f"{R}/site/book/q{q}.json")).items()}
+cut("const MINS = ", "\n", "const MINS = " + json.dumps(rmins, separators=(",", ":")) + ";")
+
+cut("const easyOn = ", "function flowChip", "")
+s = s.replace("두 번째 바퀴", "선택")
+cut("function easyFold(box) {", "function flowMap() {", r"""// 본문에서 '더 깊이'와 같은 일을 하는 다른 코드를 빼서 글 끝 '심화 보기'로 옮긴다. 내용은 그대로다
+const KEEP_TABS = new Set(@@KEEP@@);
+function splitDeep(box, id) {
+  const deep = h("div", { class: "md" }), alts = []; let on = false, title = "", nd = 0;
+  for (const el of [...box.children]) {
+    if (/^H[1-3]$/.test(el.tagName)) {
+      const t = el.textContent.trim(); on = el.tagName === "H3" && /^더 깊이/.test(t);
+      if (on) { nd++; el.textContent = t.replace(/^더 깊이\s*[:：]?\s*/, ""); } else title = t;
+    }
+    if (on) deep.append(el);
+    else if (el.classList.contains("ctabs") && !KEEP_TABS.has(id)) {
+      const [, a, b] = el.children; a.hidden = b.hidden = false; [a, b].forEach(p => p.removeAttribute("role"));
+      el.replaceWith(a); alts.push([title, el._langs[1], b]);
+    }
+  }
+  if (alts.length) deep.append(h("h3", null, "다른 방법으로 쓴 코드"), h("p", null, "본문과 같은 일을 다른 언어로 해 본 코드예요. 하나만 알아도 충분해요."), ...alts.flatMap(([t, l, el]) => [h("h4", null, `${t} · ${l}`), el]));
+  return { main: box, deep, nd, na: alts.length };
+}
+
+""".replace("@@KEEP@@", json.dumps(KEEP_TABS)))
+sub('  const wrap = h("div", { class: "ctabs" });\n', '  const wrap = h("div", { class: "ctabs" }); wrap._langs = items.map(it => LANG_LABEL[it.lang] || it.lang);\n')
+sub("교재와 로드맵에서 '필수만 보기'를 켜면 나머지는 숨겨져요(이미 시작한 개념은 그대로 보여요).", "나머지 글은 교재 목차와 로드맵의 '선택 글'에 접혀 있어요.")
+sub("'심화' 표시는 선택 과목이라 진도 계산에 들어가지 않아요. 핵심을 먼저 끝내고 관심 있는 것만 골라 들으세요.", "'선택 글'은 진도 계산에 들어가지 않아요. 필수를 먼저 끝내고 관심 있는 것만 골라 읽으세요.")
+
+# 교재 본문
+sub("      easyFold(richMd(B.body)),", "      parts.main,")
+sub("    const exDone = new Set(state.book.ex[c.id] || []);\n", "    const parts = splitDeep(richMd(B.body), c.id), exDone = new Set(state.book.ex[c.id] || []);\n")
+cut('      B.exercises && B.exercises.length ? h("details", { class: "fold exs"', '    ];\n  }\n', r"""      B.exercises && B.exercises.length ? exSection() : null,
+      h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } },
+        h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, [parts.nd ? `더 깊이 ${parts.nd}개` : "", parts.na ? `다른 방법 코드 ${parts.na}개` : "", "참고 자료"].filter(Boolean).join(" · ") + ". 처음엔 건너뛰어도 괜찮아요")),
+        h("div", { class: "fold-b" }, parts.deep.firstChild ? parts.deep : null, h("div", { class: "md" }, h("h3", null, "참고 자료"),
+          h("ul", null, h("li", null, c.ref), ...(B.more || []).map(m => h("li", null, m.url ? h("a", { href: m.url, target: "_blank", rel: "noopener noreferrer" }, m.label + " ↗") : m.label)))))),
+""")
+sub("    body = [\n      B.use || B.easy ?", r"""    // 처음에는 3개만. 이미 뒤쪽 문제를 풀었으면 모두 보여 준다
+    const exSection = () => {
+      const cards = exCards(), all = [...exDone].some(k => k > 2), rest = all ? [] : cards.slice(3);
+      const more = rest.length ? h("button", { class: "btn exmore", type: "button", onclick: () => { more.replaceWith(...rest); rest.forEach(x => mathQueue.push(x)); typesetMath(); rest[0].querySelector("button").focus({ preventScroll: true }); } }, `문제 ${rest.length}개 더 풀기`) : null;
+      return h("section", { class: "bsec exs", "data-sec": "연습 문제" }, h("h2", null, "연습 문제", exDone.size ? h("small", null, `${exDone.size}개 풀었어요`) : null), ...(all ? cards : cards.slice(0, 3)), more);
+    };
+    body = [
+      B.use || B.easy ?""")
+sub('h("b", null, c.level === "adv" ? "심화" : isMust(c) ? "필수" : "선택")', 'h("b", null, isMust(c) ? "필수" : "선택")')
+# 이전·다음 글은 필수만 따라간다
+sub("prev = BOOK_SECS[i - 1], next = BOOK_SECS[i + 1];", "prev = BOOK_SECS.slice(0, i).filter(isMust).pop(), next = BOOK_SECS.slice(i + 1).find(isMust);")
+
+# 전체 목차·로드맵·홈: 필수만 보이고 선택은 권마다 한 줄로 접는다
+sub('const c = BY_ID[bookId] || BOOK_SECS[0], d = h("dialog", { class: "tocd"', 'const c = BY_ID[bookId] || BOOK_SECS[0], mustSecs = BOOK_SECS.filter(isMust), d = h("dialog", { class: "tocd"')
+cut("  const tip = (label, on, set) =>", "  d.append(h(\"div\", { class: \"tocd-h\" }")
+sub("`${BOOK_SECS.length}개 글 중 ${Object.keys(state.book.read).filter(id => BY_ID[id]).length}개 읽음`", "`필수 글 ${mustSecs.length}개 중 ${mustSecs.filter(x => state.book.read[x.id]).length}개 읽었어요`")
+cut('    h("div", { class: "readtips" }, tip(', "    bookToc(c));", "")
+fn("bookToc", r"""
+function bookToc(c) {
+  const row = x => IS_TASK(x)
+    ? h("button", { class: "sec task", type: "button", onclick: () => openConcept(x.id) }, h("span", null, "과제"), h("span", null, x.title + " ↗"))
+    : h("button", { "data-id": x.id, class: "sec" + (state.book.notes[x.id] ? " hasmemo" : "") + (state.book.read[x.id] ? " read" : "") + (bookLoad[x.q] === "ok" && !BOOK[x.id] ? " empty" : ""), type: "button", "aria-current": x.id === c.id ? "page" : null, onclick: () => openBook(x.id) },
+        h("span", null, secNo(x)), h("span", null, x.title));
+  return h("div", { class: "toc" }, ...QUARTERS.map((qq, vi) => {
+    const all = CONCEPTS.filter(x => x.q === qq.id), must = all.filter(isMust), opt = all.filter(x => !isMust(x)), secs = must.filter(x => !IS_TASK(x));
+    const months = [...new Set(all.map(x => x.month))].sort((a, b) => a - b);
+    return h("details", { class: "vol", open: qq.id === c.q },
+      h("summary", null, h("span", null, `${vi + 1}권 · ${qq.sub}`), h("small", null, `${secs.filter(x => state.book.read[x.id]).length}/${secs.length}`)),
+      ...months.flatMap((m, mi) => { const list = must.filter(x => x.month === m); return list.length ? [h("div", { class: "chap-h" }, `${vi + 1}.${mi + 1}장 · ${m}개월차`), ...list.map(row)] : []; }),
+      opt.length ? h("details", { class: "optsec", open: opt.includes(c) }, h("summary", null, `선택 글 ${opt.length}개`), ...opt.map(row)) : null);
+  }));
+}
+""")
+cut('  const mustBar = h("div", { class: "readtips" }', "  const secs = QUARTERS.map(q => {", "")
+sub("  return [head, mustBar,\n", "  return [head,\n")
+sub("const list = CONCEPTS.filter(c => c.q === q.id && (!mustOnly() || showInMust(c))), c = counts(list);", "const every = CONCEPTS.filter(c => c.q === q.id), list = every.filter(isMust), opt = every.filter(x => !isMust(x)), c = counts(list);")
+sub('x.level === "adv" ? h("span", { class: "pill", style: "margin-left:8px;vertical-align:1px" }, "심화") : null, isMust(x) ? h("span", { class: "mustpill" }, "필수") : null)', "null)")
+sub('h("small", null, `${c.done} / ${c.total}`), h("span", null, `${q.title} · ${q.months}`)', 'h("small", null, `필수 ${c.done} / ${c.total}`), h("span", null, `${q.title} · ${q.months}`)')
+sub('''            h("div", { class: "month-h" }, `${m}개월차`),
+            ...theory.filter(x => x.month === m).map(crow)))),''', '''            h("div", { class: "month-h" }, `${m}개월차`),
+            ...theory.filter(x => x.month === m).map(crow))),
+          opt.length ? h("details", { class: "optsec" }, h("summary", null, `선택 ${opt.length}개`), ...opt.map(crow)) : null),''')
+sub("비평 · 코드 리뷰 · 대시보드 · 관문\")", "관문\")")
+sub("const secs = BOOK_SECS.filter(c => c.q === q.id), n = secs.filter(c => state.book.read[c.id]).length;", "const secs = BOOK_SECS.filter(c => c.q === q.id && isMust(c)), n = secs.filter(c => state.book.read[c.id]).length;")
+sub("n ? `${secs.length}개 글 중 ${n}개 읽음` : `${secs.length}개 글`", "n ? `필수 ${secs.length}개 중 ${n}개 읽음` : `필수 글 ${secs.length}개`")
+sub('BOOK_SECS.filter(c => c.level === "core" && isMust(c) && !state.book.read[c.id])', "BOOK_SECS.filter(c => isMust(c) && !state.book.read[c.id])")
+sub('CORE.find(c => MUST.has(c.id) && statusOf(c.id) !== 2)', 'CONCEPTS.find(c => MUST.has(c.id) && statusOf(c.id) !== 2)')
+sub("exp += CORE.filter(c => c.month === month).length", "exp += CONCEPTS.filter(c => isMust(c) && c.month === month).length")
+sub("`${counts().total}개 개념 중 ${counts().done}개 완료 · 계획상 지금쯤 핵심 ${expectedDone()}개`), bar(counts().done, counts().total)", "`필수 글 60개와 관문 8개, 모두 ${mustN.total}개 중 ${mustN.done}개 완료 · 계획상 지금쯤 ${expectedDone()}개`), bar(mustN.done, mustN.total)")
+sub("function viewLog() {\n", "function viewLog() {\n  const mustN = counts(CONCEPTS.filter(isMust));\n")
+
+# 모양
+cut(".chap .md > details.deep { border-top", ".intro { display: grid;", """.deepbox { border-bottom: 1px solid var(--line); }
+.deepbox .md + .md { border-top: 1px solid var(--line); padding-top: 28px; }
+.exmore { margin-top: 14px; }
+.exs h2 small { color: var(--muted); font-size: 0.92rem; font-weight: 500; margin-left: 8px; letter-spacing: 0; }
+.optsec { margin-top: 8px; }
+.optsec > summary { cursor: pointer; padding: 12px 10px; min-height: 44px; color: var(--muted); font-size: 0.95rem; }
+.optsec > summary:hover { color: var(--accent); }
+""")
 open(f"{R}/site/index.html", "w").write(s)
 print("site/index.html", len(s.encode()))
