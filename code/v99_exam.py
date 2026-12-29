@@ -21,7 +21,7 @@ def build(f):
     qa = lambda s: [dict(q=q.strip(), a=a.strip()) for q, a in re.findall(r"^Q: (.*?)\nA: (.*?)(?=^Q: |\Z)", s, re.S | re.M)]
     wr = []
     for x in qa(part["write"]): a, *c = re.split(r"\n?^C: ", x["a"], flags=re.M); wr.append(dict(q=x["q"], a=a.strip(), c=[k.strip() for k in c])); assert len(c) >= 2, (f, x["q"])
-    assert len(qa(part["quiz"])) == 3 and len(wr) == 2, f
+    assert len(qa(part["quiz"])) == 3 and len(wr) in (2, 3), f
     main = body.split("### 더 깊이")[0]; n = len(re.sub(r"```.*?```|\s", "", main, flags=re.S)); lines = sum(c.count("\n") for c in re.findall(r"```(?:python|c)\n(.*?)```", main, re.S))
     mins = round(1 + n / 250 + lines / 10)          # 본문 읽기 + 코드 한 줄에 6초
     return dict(id=m[1], t=m[2], g=m[3], min=mins, use=re.findall(r"^- (.+)", part["use"], re.M), easy=part["easy"].strip(), body=body, miss=part["miss"].strip(), quiz=qa(part["quiz"]), write=wr)
@@ -52,7 +52,9 @@ async function loadExam() {
   if (current === "exam") render();
 }
 const openExam = id => go("exam", { sec: id });
-const EXAM_NEXT = [["전산 필기", "데이터베이스, 운영체제, 네트워크, 보안, 소프트웨어 공학"], ["통계 필기", "추정과 검정 이론, 회귀 이론, 실험계획, 표본조사, 시계열"]];
+const EXAM_NEXT = [["전산 필기", "네트워크, 데이터베이스, 보안, 소프트웨어 공학, 운영체제, 프로그래밍 언어, 컴퓨터 구조"], ["통계 필기", "추정과 검정 이론, 회귀 이론, 실험계획, 표본조사, 시계열, 베이즈"]];
+// 한국은행 채용 누리집에 공개된 컴퓨터공학 문항을 직접 세었다. 문항은 옮기지 않고 주제와 연도만 적는다
+const EXAM_SEEN = [["최소 신장 트리", "2021, 2024, 2026", "x-mst"], ["최단 경로(다익스트라)", "2022, 2026", "x-short"], ["그래프 탐색", "2023", "x-graph"], ["동적 계획법", "2024", "x-dp"], ["해시", "2025", "x-hash"], ["정렬", "2026", "x-sort"], ["재귀 코드 쓰기", "2019", "x-recur"]];
 function viewExam() {
   if (!examLoad) loadExam();
   const E = state.exam, x = EXAM && EXAM.find(s => s.id === examId);
@@ -104,6 +106,9 @@ function examHome(E) {
       cur ? h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: () => openExam(cur.id) }, `${E.last ? "이어서" : "처음부터"} 읽기: ${cur.t.split(":")[0]}`)) : null),
     h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "알고리즘과 자료구조"), h("p", null, n ? `${EXAM.length}개 중 ${n}개 읽었어요` : `글 ${EXAM.length}개, 순서대로 읽으면 돼요`)),
       h("div", { class: "hlist" }, ...EXAM.map((s, i) => h("button", { class: "hitem", type: "button", onclick: () => openExam(s.id) }, h("b", null, s.t), h("span", null, lineMd(s.g)), h("small", null, `${i + 1}절 · ${s.min}분${E.read[s.id] ? " · 읽음 ✓" : ""}`))))),
+    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "기출에 나온 주제"), h("p", null, "한국은행 컴퓨터공학 필기, 2019~2026년도 공개 문항 기준이에요")),
+      h("div", { class: "x-soon x-seen" }, ...EXAM_SEEN.map(([a, b, id]) => h("div", null, h("button", { class: "link", type: "button", onclick: () => openExam(id) }, a), h("span", null, b))),
+        h("p", { class: "muted small" }, "공개된 문항은 실제 시험의 일부예요. 2020년도는 올라와 있지 않아요. 이 사이트의 문제는 모두 새로 만들었어요. ", h("a", { href: "https://apply.bok.or.kr/board/recruitLibraryList.do", target: "_blank", rel: "noopener noreferrer" }, "원래 문항 보러 가기 ↗")))),
     h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "준비 중이에요"), h("p", null, "다음에 이어서 만들 과목이에요")), h("div", { class: "x-soon" }, ...EXAM_NEXT.map(([a, b]) => h("div", null, h("b", null, a), h("span", null, b)))))];
 }
 /* ───────── 분석법 모음집 ───────── */''')
@@ -116,6 +121,9 @@ sub(".optsec { margin-top: 8px; }", """.x-rub { align-items: flex-start; font-si
 .x-soon { display: grid; }
 .x-soon div { display: grid; gap: 4px; padding: 18px 0; border-top: 1px solid var(--line); }
 .x-soon div:first-child { border-top: 0; padding-top: 4px; }
+.x-seen div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; }
+.x-seen .link { min-height: 32px; font-size: 1.05rem; text-align: left; }
+.x-seen p { padding-top: 14px; }
 .x-soon b { font-size: 1.13rem; }
 .x-soon span { color: var(--muted); word-break: keep-all; }
 .optsec { margin-top: 8px; }""")
