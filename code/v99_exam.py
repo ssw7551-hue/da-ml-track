@@ -1,6 +1,6 @@
 """'필기 대비' 파트를 만든다. 교재(site/book)는 건드리지 않는다.
 순서: v94_book.py → v96_reg.py → v93_ui.py → v99_exam.py
-1) text/exam/{algo,cs}/*.md 의 코드를 절마다 실제로 돌려 결과를 본문에 끼우고 site/exam/{algo,cs}.json 을 쓴다
+1) text/exam/{algo,cs,stat}/*.md 의 코드를 절마다 실제로 돌려 결과를 본문에 끼우고 site/exam/{algo,cs,stat}.json 을 쓴다(통계 절은 numpy·scipy 가 있는 파이썬으로 돌린다)
    파이썬은 늘 실행하고, SQL·자바·C 는 ```sql run 처럼 run 을 붙인 것만 실행한다(SQL 은 SQLite, 한 절이 한 데이터베이스)
 2) site/index.html 에 '필기 대비' 메뉴와 화면을 더한다"""
 import glob, json, os, re, subprocess, sys, tempfile
@@ -50,7 +50,7 @@ def build(f):
     mins = round(1 + n / 250 + lines / 10)          # 본문 읽기 + 코드 한 줄에 6초
     return dict(id=m[1], t=m[2], g=m[3], min=mins, use=re.findall(r"^- (.+)", part["use"], re.M), easy=part["easy"].strip(), terms=terms, body=body, miss=part["miss"].strip(), quiz=qa(part["quiz"]), write=wr)
 os.makedirs(f"{R}/site/exam", exist_ok=True); from concurrent.futures import ThreadPoolExecutor
-for sub_ in ("algo", "cs"):
+for sub_ in ("algo", "cs", "stat"):
     with ThreadPoolExecutor(6) as ex: secs = list(ex.map(build, sorted(glob.glob(f"{R}/text/exam/{sub_}/*.md"))))
     json.dump({"secs": secs}, open(f"{R}/site/exam/{sub_}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":")); print(f"site/exam/{sub_}.json", len(secs), "절", [(s["id"], s["min"]) for s in secs])
 
@@ -72,6 +72,8 @@ let EXAM = null, examLoad = "", examId = null, examSub = null;
 const EXAM_SUB = [
   { id: "algo", t: "알고리즘과 자료구조", seen: [["최소 신장 트리", "2021, 2024, 2026", "x-mst"], ["최단 경로(다익스트라)", "2022, 2026", "x-short"], ["그래프 탐색", "2023", "x-graph"], ["동적 계획법", "2024", "x-dp"], ["해시", "2025", "x-hash"], ["정렬", "2026", "x-sort"], ["재귀 코드 쓰기", "2019", "x-recur"]] },
   { id: "cs", t: "전산 필기", group: { n: "네트워크", d: "데이터베이스", s: "보안", e: "소프트웨어 공학", o: "운영체제", p: "프로그래밍 언어", a: "컴퓨터 구조", i: "인공지능" }, seen: [["TCP·UDP, 혼잡 제어, 지연", "2019, 2021, 2023, 2024, 2025", "n-tcp"], ["IP 주소, 라우팅, NAT", "2019, 2021, 2022, 2023, 2026", "n-addr"], ["공격과 방어", "2019, 2021, 2024, 2025, 2026", "s-attack"], ["설계, 테스트, 디자인 패턴", "2021, 2022, 2024, 2025, 2026", "e-design"], ["머신러닝", "2019, 2022, 2023, 2025, 2026", "i-ai"], ["트랜잭션, 회복", "2019, 2021, 2024, 2026", "d-tx"], ["DNS, HTTP, 파일 전송", "2019, 2022, 2023, 2025", "n-dns"], ["자바, C, 파이썬 코드", "2019, 2021, 2025, 2026", "p-lang"], ["계층, ARP, 네트워크 장비", "2024, 2025, 2026", "n-layer"], ["SQL", "2022, 2024, 2026", "d-sql"], ["정규화, 이상 현상", "2019, 2022, 2025", "d-norm"], ["암호, HTTPS", "2019, 2025, 2026", "s-crypto"], ["개발 방법, 임계 경로", "2021, 2023, 2025", "e-dev"], ["교착 상태, 스케줄링", "2023, 2024, 2025", "o-sched"], ["페이지 교체, 메모리", "2022, 2023, 2025", "o-mem"], ["RAID, 캐시, 플래시", "2021, 2024, 2025", "a-arch"]] },
+  { id: "stat", t: "통계 필기", exam: "통계학", group: { f: "확률과 분포", g: "추정", h: "검정", r: "회귀", w: "실험계획과 표본조사", t: "시계열", m: "다변량" }, seen: [
+    ["AR·MA·ARMA, 자기상관", "2019, 2021, 2022, 2023, 2025", "t-arma"], ["최대우도추정, 적률추정", "2019, 2021, 2022, 2023, 2024, 2025, 2026", "g-mle"], ["회귀 추론, F검정, 가우스-마르코프", "2019, 2021, 2022, 2023, 2024, 2026", "r-ols"], ["분산분석, 실험계획", "2021, 2023, 2024, 2025, 2026", "w-anova"], ["층화·집락추출, 표본 배분", "2019, 2022, 2023, 2024, 2025, 2026", "w-sample"], ["불편·일치, 충분·완비, 피셔 정보", "2019, 2021, 2023, 2024, 2025, 2026", "g-good"], ["최강력검정, 가능도비 검정", "2019, 2022, 2025, 2026", "h-best"], ["오류, 검정력, 신뢰구간, 적합도", "2022, 2023, 2026", "h-test"], ["결합분포, 조건부 기댓값", "2019, 2021, 2024", "f-joint"], ["적률생성함수, 포아송 근사, 변수변환", "2019, 2022, 2024, 2025", "f-dist"], ["중심극한정리, 확률수렴, 델타방법", "2019, 2021, 2024, 2025", "f-limit"], ["순서통계량", "2021, 2022, 2024, 2025", "f-order"], ["공선성, 능형·주성분회귀", "2023, 2025", "r-ridge"], ["단위근, 공적분, GARCH", "2023, 2024, 2025, 2026", "t-unit"], ["베이즈 추정", "2022, 2024", "g-bayes"], ["로지스틱, 뉴턴-랩슨, 부트스트랩", "2022, 2024, 2026", "r-logit"], ["이변량 정규, 주성분분석", "2021, 2022, 2023, 2026", "m-multi"]].sort((a, b) => b[1].split(",").length - a[1].split(",").length) },
 ];
 const examSubject = () => { const s = EXAM && EXAM.find(x => x.id === (examId || state.exam.last)); return EXAM_SUB.find(x => x.id === (!examId && examSub || s && s.sub)) || EXAM_SUB[0]; };
 async function loadExam() {
@@ -82,8 +84,7 @@ async function loadExam() {
   if (current === "exam") render();
 }
 const openExam = id => go("exam", { sec: id });
-const EXAM_NEXT = [["통계 필기", "추정과 검정 이론, 회귀 이론, 실험계획, 표본조사, 시계열, 베이즈"]];
-// 한국은행 채용 누리집에 공개된 컴퓨터공학 문항을 직접 세었다. 문항은 옮기지 않고 주제와 연도만 적는다
+// 한국은행 채용 누리집에 공개된 컴퓨터공학·통계학 문항을 직접 세었다. 문항은 옮기지 않고 주제와 연도만 적는다
 function viewExam() {
   if (!examLoad) loadExam();
   const E = state.exam, x = EXAM && EXAM.find(s => s.id === examId);
@@ -140,10 +141,9 @@ function examHome(E) {
       cur ? h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: () => openExam(cur.id) }, `${n || L.some(s => s.id === E.last) ? "이어서" : "처음부터"} 읽기: ${cur.t.split(":")[0]}`)) : null),
     h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, B.t), h("p", null, n ? `${L.length}개 중 ${n}개 읽었어요` : `글 ${L.length}개, 순서대로 읽으면 돼요`)),
       h("div", null, ...groups.flatMap(([t, a]) => [t ? h("h3", { class: "x-group" }, t) : null, h("div", { class: "hlist" }, ...a.map(item))]))),
-    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "기출에 나온 주제"), h("p", null, "한국은행 컴퓨터공학 필기, 2019~2026년도 공개 문항 기준이에요")),
+    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "기출에 나온 주제"), h("p", null, `한국은행 ${B.exam || "컴퓨터공학"} 필기, 2019~2026년도 공개 문항 기준이에요`)),
       h("div", { class: "x-soon x-seen" }, ...B.seen.map(([a, b, id]) => h("div", null, h("button", { class: "link", type: "button", onclick: () => openExam(id) }, a), h("span", null, b))),
-        h("p", { class: "muted small" }, "공개된 문항은 실제 시험의 일부예요. 2020년도는 올라와 있지 않아요. 이 사이트의 문제는 모두 새로 만들었어요. ", h("a", { href: "https://apply.bok.or.kr/board/recruitLibraryList.do", target: "_blank", rel: "noopener noreferrer" }, "원래 문항 보러 가기 ↗")))),
-    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "준비 중이에요"), h("p", null, "다음에 이어서 만들 과목이에요")), h("div", { class: "x-soon" }, ...EXAM_NEXT.map(([a, b]) => h("div", null, h("b", null, a), h("span", null, b)))))];
+        h("p", { class: "muted small" }, "공개된 문항은 실제 시험의 일부예요. 2020년도는 올라와 있지 않아요. 이 사이트의 문제는 모두 새로 만들었어요. ", h("a", { href: "https://apply.bok.or.kr/board/recruitLibraryList.do", target: "_blank", rel: "noopener noreferrer" }, "원래 문항 보러 가기 ↗"))))];
 }
 /* ───────── 분석법 모음집 ───────── */''')
 sub(".optsec { margin-top: 8px; }", """.x-rub { align-items: flex-start; font-size: 0.97rem; line-height: 1.55; padding: 4px 0; min-height: 32px; }
