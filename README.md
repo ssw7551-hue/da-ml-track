@@ -25,11 +25,12 @@ npm i playwright   # 화면 테스트용
 ## 자주 하는 일
 - **지금 쓰는 전체 빌드(v103부터):** 여러 번 돌려도 결과가 같아.
   ```bash
-  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && denv/bin/python code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py
+  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && denv/bin/python code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py && denv/bin/python code/v113_papers.py
   denv/bin/pip install sqlglot && denv/bin/python code/check_code_pairs.py '^q1-'   # SQL과 파이썬 답을 나란히 출력
   ```
   '직접 치기'·'가리고 써 보기'·코딩테스트 문제(1~8권, 3권부터 표시는 `code/typ_auto.py`의 규칙으로)는 `code/v105_type.py`의 `BOOKS`·`COPY`·`PRE`와 `text/ct/q<권>.md`에서 고쳐. 채점은 `denv/bin/python code/check_ct.py`, 화면은 `node test/t_type.js <너비> "" <권>`.
   코드 짝은 `text/code/`에 있어: `sql.md`(붙일 SQL), `py.md`(붙일 파이썬), `fix.md`(고칠 코드), `steps.md`(실습 탭).
+- **논문 읽기(v113부터):** 글은 `text/papers/NN-*.md`(코드 40줄 이내, 코딩테스트 1문제, 면접 3문장), 교재 '심화 보기'에 붙는 요약은 `text/papers/links.md`, 그림은 `kdata/figs_papers.py`야. 논문 원문·그림은 저장소에 넣지 않고, 숫자는 표 번호와 함께 적어. 화면은 `node test/t_papers.js 1280`으로 봐.
 - **교재 설명·모음집 고치기(v85 방식):** `text/`를 고친 뒤 차례로 실행해. 늘 v84 본문(커밋 `1ca231d`)에서 다시 만들어서 여러 번 돌려도 결과가 같아. `site/`를 직접 고치면 다음 실행 때 사라져.
   ```bash
   denv/bin/python code/v85_methods.py     # 모음집 코드 실행 → site/book/methods.json

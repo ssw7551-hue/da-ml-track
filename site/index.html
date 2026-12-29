@@ -514,6 +514,18 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .x-seen p { padding-top: 14px; }
 .x-soon b { font-size: 1.13rem; }
 .x-soon span { color: var(--muted); word-break: keep-all; }
+.p-cite { border-bottom: 1px solid var(--line); padding: 0 0 20px; margin-bottom: 26px; }
+.p-cite p { margin: 0 0 4px; word-break: keep-all; }
+.p-next b { word-break: keep-all; }
+.p-cite .row { gap: 18px; margin-top: 8px; }
+.p-how, .p-say { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; }
+.p-how li, .p-say li { word-break: keep-all; }
+.p-say li { line-height: 1.7; }
+.p-how span { display: block; color: var(--muted); }
+.p-how + p { margin-top: 18px; }
+.p-list b { word-break: keep-all; }
+.p-go { margin: 4px 0 26px; }
+.p-go .btn { white-space: normal; text-align: left; }
 .optsec { margin-top: 8px; }
 .optsec > summary { cursor: pointer; padding: 12px 10px; min-height: 44px; color: var(--muted); font-size: 0.95rem; }
 .optsec > summary:hover { color: var(--accent); }
@@ -1011,7 +1023,7 @@ const NOTES = {}, noteDirty = {}, noteTimer = {}, noteLoaded = {};
 let showNotes = false;
 const LS_KEY = "da-track-state-v1";
 function todayStr(d = new Date()) { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
-const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false }, proj: {}, exam: { read: {}, ex: {}, ans: {}, rub: {}, last: null } });
+const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false }, proj: {}, exam: { read: {}, ex: {}, ans: {}, rub: {}, last: null }, papers: { read: {}, last: null } });
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 function normalize(s) {
@@ -1028,6 +1040,7 @@ function normalize(s) {
       ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) }, how: s.book.how !== false }
       : { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false },
     exam: (e => ({ read: { ...(e.read || {}) }, ex: JSON.parse(JSON.stringify(e.ex || {})), ans: { ...(e.ans || {}) }, rub: JSON.parse(JSON.stringify(e.rub || {})), last: typeof e.last === "string" ? e.last : null }))(s.exam && typeof s.exam === "object" ? s.exam : {}),
+    papers: (p => ({ read: { ...(p.read || {}) }, last: typeof p.last === "string" ? p.last : null }))(s.papers && typeof s.papers === "object" ? s.papers : {}),
     proj: s.proj && typeof s.proj === "object" ? JSON.parse(JSON.stringify(s.proj)) : {},
   };
 }
@@ -1471,6 +1484,7 @@ const TABS = [
   { id: "book", label: "교재" },
   { id: "methods", label: "분석법" },
   { id: "exam", label: "필기 대비" },
+  { id: "papers", label: "논문 읽기" },
   { id: "lab", label: "개념 실험실" },
   { id: "tutor", label: "AI 튜터" },
   { id: "models", label: "모형 선택 가이드" },
@@ -1486,6 +1500,7 @@ function go(id, opts = {}) {
   current = id;
   if (id !== "book") showNotes = false;
   if (id === "exam") examId = opts.sec || null;
+  if (id === "papers") paperId = opts.sec || null;
   if (opts.concept) conceptId = opts.concept;
   if (opts.project) projectId = opts.project;
   if (TABS.some(t => t.id === id)) { try { history.replaceState(null, "", "#" + id); } catch {} }
@@ -1513,13 +1528,14 @@ function renderCrumbs() {
     const q = QUARTERS.find(x => x.id === BY_ID[conceptId].q);
     parts.push(h("button", { onclick: () => jumpVol(q.id) }, `← 로드맵 · ${QUARTERS.indexOf(q) + 1}권`));
   } else if (current === "exam" && examId) parts.push(h("button", { onclick: () => go("exam") }, "← 필기 대비 · " + examSubject().t));
+  else if (current === "papers" && paperId) parts.push(h("button", { onclick: () => go("papers") }, "← 논문 읽기"));
   else if (current === "project" && PROJ_BY_ID[projectId]) parts.push(h("button", { onclick: () => go("projects") }, "← 프로젝트"));
   document.getElementById("crumbs").replaceChildren(...parts);
 }
 function render() {
   flushAllNotes();
   renderSide(); renderCrumbs();
-  const fn = { home: viewHome, roadmap: viewRoadmap, projects: viewProjects, project: viewProject, book: viewBook, methods: viewMethods, exam: viewExam, concept: viewConcept, lab: viewLab, tutor: viewTutor, models: viewModels, report: viewReport, review: viewReview, log: viewLog }[current] || viewHome;
+  const fn = { home: viewHome, roadmap: viewRoadmap, projects: viewProjects, project: viewProject, book: viewBook, methods: viewMethods, exam: viewExam, papers: viewPapers, concept: viewConcept, lab: viewLab, tutor: viewTutor, models: viewModels, report: viewReport, review: viewReview, log: viewLog }[current] || viewHome;
   document.getElementById("view").replaceChildren(...fn().filter(Boolean));
 }
 document.getElementById("brand").addEventListener("click", () => go("home"));
@@ -1714,6 +1730,7 @@ function viewRoadmap() {
       fold("전체 지도", "분석의 다섯 걸음과 여덟 권", flowMap()),
       fold("직무별 준비 경로", "어디까지 하면 어떤 직무에 지원할 수 있나요", jobPaths()),
       fold("개념 하나를 공부하는 순서", "AI 튜터도 이 순서로 진행해요", h("div", { class: "steps" }, ...steps.map(([t, d]) => h("div", { class: "step" }, h("b", null, t), h("p", null, d))))),
+      fold("논문 읽기", "교재를 읽고 더 깊이 가고 싶을 때", h("p", { class: "fg2" }, "교재에서 배운 개념이 최신 연구에서 어떻게 쓰이는지 봐요. 결과만 외우지 않고, 어디까지 믿을 수 있는지 따지고 짧은 코드로 직접 확인해요."), h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => go("papers") }, "논문 읽기 열기 →"))),
       fold("로드맵 보는 법", "표시와 순서의 뜻", h("p", { class: "fg2" }, "2년을 여덟 개의 질문으로 나눴어요. 분기마다 왼쪽은 이론(개념), 오른쪽은 실습(그 질문을 끝까지 푸는 분기 프로젝트와 비평·코드 리뷰·대시보드·관문)이에요. 프로젝트 단계마다 쓰는 개념이 연결돼 있어서, 개념을 배우다가 바로 어디에 쓰는지 볼 수 있어요. 1년차(Q1~Q4)는 데이터 분석가, 2년차(Q5~Q8)는 머신러닝·딥러닝을 쓰는 데이터 사이언티스트 과정이에요. '직무별 준비 경로'에서 어디까지 하면 되는지 먼저 확인하세요. 개념을 누르면 쉬운 설명, 실무 활용, 자주 하는 실수, 참고자료를 볼 수 있어요. 동그라미는 진행 상태예요. 빈 원은 미학습, 주황은 학습 중, 채워진 원은 완료예요. '선택 글'은 진도 계산에 들어가지 않아요. 필수를 먼저 끝내고 관심 있는 것만 골라 읽으세요.")))];
 }
 
@@ -2330,7 +2347,7 @@ function viewBook() {
       B.ct ? ctSection(c, B.ct) : null,
       h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } },
         h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, [parts.nd ? `더 깊이 ${parts.nd}개` : "", "참고 자료"].filter(Boolean).join(" · ") + ". 처음엔 건너뛰어도 괜찮아요")),
-        h("div", { class: "fold-b" }, parts.deep.firstChild ? parts.deep : null, h("div", { class: "md" }, h("h3", null, "참고 자료"),
+        h("div", { class: "fold-b" }, parts.deep.firstChild ? parts.deep : null, B.papers ? h("div", { class: "row p-go" }, ...B.papers.map(([id, t]) => h("button", { class: "btn", type: "button", onclick: () => openPaper(id) }, `논문 글 읽기: ${t} →`))) : null, h("div", { class: "md" }, h("h3", null, "참고 자료"),
           h("ul", null, h("li", null, c.ref), ...(B.more || []).map(m => h("li", null, m.url ? h("a", { href: m.url, target: "_blank", rel: "noopener noreferrer" }, m.label + " ↗") : m.label)))))),
     ];
   }
@@ -3284,6 +3301,49 @@ function examHome(E) {
     h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "기출에 나온 주제"), h("p", null, `한국은행 ${B.exam || "컴퓨터공학"} 필기, 2019~2026년도 공개 문항 기준이에요`)),
       h("div", { class: "x-soon x-seen" }, ...B.seen.map(([a, b, id]) => h("div", null, h("button", { class: "link", type: "button", onclick: () => openExam(id) }, a), h("span", null, b))),
         h("p", { class: "muted small" }, "공개된 문항은 실제 시험의 일부예요. 2020년도는 올라와 있지 않아요. 이 사이트의 문제는 모두 새로 만들었어요. ", h("a", { href: "https://apply.bok.or.kr/board/recruitLibraryList.do", target: "_blank", rel: "noopener noreferrer" }, "원래 문항 보러 가기 ↗"))))];
+}
+/* ───────── 논문 읽기 ───────── */
+// 본문은 papers/papers.json, 읽음 기록은 state.papers. 코딩테스트 기록은 교재와 같은 자리(state.book.ct)에 논문 글 id로 둔다
+let PAPERS = null, papersLoad = "", paperId = null;
+async function loadPapers() {
+  if (papersLoad) return;
+  papersLoad = "loading";
+  try { const r = await fetch("papers/papers.json", { cache: "no-cache" }); if (!r.ok) throw new Error(String(r.status)); PAPERS = (await r.json()).list; papersLoad = "ok"; }
+  catch { papersLoad = "none"; }
+  if (current === "papers") render();
+}
+const openPaper = id => go("papers", { sec: id });
+function viewPapers() {
+  if (!papersLoad) loadPapers();
+  const S = state.papers, intro = h("div", { class: "page-head" }, h("h1", null, "논문 읽기"), h("p", null, "교재에서 배운 개념이 연구에서 어떻게 쓰이는지 봐요. 읽고, 의심하고, 짧은 코드로 직접 확인해요."));
+  if (!PAPERS) return [intro, h("p", { class: "muted" }, papersLoad === "none" ? "글을 불러오지 못했어요. 새로고침해 주세요." : "글을 불러오는 중이에요…")];
+  const x = PAPERS.find(p => p.id === paperId);
+  if (!x) return [intro,
+    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, `글 ${PAPERS.length}편`), h("p", null, "교재를 한 번 읽은 다음에 보면 좋아요")), h("div", { class: "hlist p-list" }, ...PAPERS.map((p, i) => h("button", { class: "hitem", type: "button", onclick: () => openPaper(p.id) }, h("b", null, p.t), h("span", null, p.g), h("small", null, `${i + 1}편 · ${p.min}분 · ${p.who.split(" · ").pop()}${S.read[p.id] ? " · 읽음 ✓" : ""}`))))),
+    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "논문은 이렇게 읽어요")), h("div", null, h("ol", { class: "p-how" },
+      ...[["결론을 한 줄로 말해 봐요", "무엇을 물었고 무엇을 알아냈는지부터 잡아요."], ["어디까지 믿을지 따져요", "시험한 기간, 대상, 비교 상대를 봐요. 저자가 밝힌 한계도 꼭 읽어요."], ["핵심만 직접 돌려 봐요", "40줄이 안 되는 코드로 같은 일이 생기는지 확인해요."]].map(([t, d]) => h("li", null, h("b", null, t), h("span", null, d)))),
+      h("p", { class: "muted small" }, "논문을 옮기지 않고 우리말로 풀어 쓴 글이에요. 그림과 코드는 새로 만들었어요. 인용할 때는 꼭 원문을 확인해요.")))];
+  if (S.last !== x.id) { S.last = x.id; save(); }
+  const i = PAPERS.indexOf(x), next = PAPERS[i + 1], prev = PAPERS[i - 1], read = !!S.read[x.id], parts = splitDeep(typedMd(x.body, x.typ), x.id);
+  const art = h("article", { class: "chap x-chap" },
+    h("section", { class: "p-cite" }, h("p", null, h("b", { lang: "en" }, x.paper)), h("p", { class: "muted" }, `${x.who}. ${x.status}.`), h("div", { class: "row" }, ...x.links.map(([t, u]) => h("a", { href: u, target: "_blank", rel: "noopener noreferrer" }, t + " ↗")))),
+    h("div", { class: "intro" }, h("section", { class: "easybox" }, h("h2", null, "쉽게 말하면"), h("p", null, lineMd(x.easy)))),
+    h("section", { class: "x-terms" }, h("h2", null, "처음 보는 말"), h("dl", null, ...x.terms.map(([a, b]) => h("div", null, h("dt", null, a), h("dd", null, b))))),
+    parts.main,
+    ctSection(x, x.ct),
+    h("section", { class: "bsec", "data-sec": "면접에서는 이렇게 말해요" }, h("h2", null, "면접에서는 이렇게 말해요"), h("p", { class: "muted x-lead" }, "외우지 말고 뼈대만 가져가요. 직접 돌려 본 숫자를 넣으면 더 좋아요."), h("ol", { class: "p-say" }, ...x.say.map(t => h("li", null, t)))),
+    parts.nd ? h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } }, h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, `더 깊이 ${parts.nd}개. 처음엔 건너뛰어도 괜찮아요`)), h("div", { class: "fold-b" }, parts.deep)) : null,
+    h("section", { class: "bsec", "data-sec": "함께 읽으면 좋은 교재 글" }, h("h2", null, "함께 읽으면 좋은 교재 글"), h("div", { class: "row" }, ...x.related.map(id => h("button", { class: "btn", type: "button", onclick: () => openBook(id) }, BY_ID[id].title + " →")))),
+    h("div", { class: "stack", style: "gap:24px" },
+      h("div", null, h("button", { class: read ? "btn" : "btn primary", type: "button", onclick: () => { if (read) delete S.read[x.id]; else S.read[x.id] = todayStr(); save(); const y = window.scrollY; render(); window.scrollTo(0, y); } }, read ? "읽음 취소" : "다 읽었어요 ✓")),
+      next ? h("button", { class: "next p-next", type: "button", onclick: () => openPaper(next.id) }, h("small", null, `다음 글 · ${i + 2}편 · ${next.min}분`), h("b", null, next.t), h("span", null, next.g)) : null,
+      h("div", { class: "book-nav" }, prev ? h("button", { class: "btn quiet", type: "button", onclick: () => openPaper(prev.id) }, `← 이전 글: ${prev.t}`) : h("span"))));
+  const heads = [...art.querySelectorAll(":scope > .md > h3"), ...art.querySelectorAll(":scope > [data-sec]")];
+  const rail = h("div", { class: "rail" },
+    h("details", { class: "local", open: window.innerWidth > 900 }, h("summary", null, "이 글의 목차"), ...heads.map(el => { const b = h("button", { type: "button", onclick: () => el.scrollIntoView({ block: "start" }) }, el.dataset.sec || el.textContent); b._el = el; return b; })),
+    h("div", { class: "tools" }, h("button", { class: "btn quiet", type: "button", onclick: () => go("papers") }, "논문 읽기 목록")));
+  setTimeout(() => { typesetMath(); spy(); }, 0);
+  return [h("div", { class: "book" }, h("div", { class: "chap-head" }, h("p", { class: "meta" }, `논문 읽기 · ${i + 1}편 · ${x.min}분`, read ? " · 읽음 ✓" : ""), h("h1", null, x.t), h("p", { class: "sub" }, x.g)), rail, art)];
 }
 /* ───────── 분석법 모음집 ───────── */
 // 자료는 book/methods.json 에 있고 메뉴를 처음 열 때만 읽는다

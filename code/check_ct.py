@@ -3,7 +3,8 @@ import ast, contextlib, io, json, numbers, re, sys
 sys.path.insert(0, __file__.rsplit("/", 1)[0]); import duckdb, v105_type as v
 NS = v.load(); con = duckdb.connect(); bad = 0
 for k in ("customers", "cards", "merchants", "txns", "billing", "complaints", "events", "guarantee"): con.register(k, NS[k])
-for sec, s in [x for q in v.BOOKS for x in json.load(open(f"{v.ROOT}/site/book/q{q}.json", encoding="utf-8")).items()]:
+PAPERS = [(x["id"], x) for x in json.load(open(f"{v.ROOT}/site/papers/papers.json", encoding="utf-8"))["list"]]      # 논문 읽기의 문제도 같이 본다
+for sec, s in [x for q in v.BOOKS for x in json.load(open(f"{v.ROOT}/site/book/q{q}.json", encoding="utf-8")).items()] + PAPERS:
     for x in s.get("ct", []):
         ns = dict(NS); py = re.search(r"```python(?: alt)?\n(.*?)```", x["a"], re.S)[1]
         with contextlib.redirect_stdout(io.StringIO()): exec(py, ns)

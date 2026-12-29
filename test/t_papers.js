@@ -1,0 +1,25 @@
+// 논문 읽기 화면: 목록, 넘침, 그림, 가리고 써 보기, 풀이, 읽음 저장, 교재와 오가기. site를 8791로 띄우고 v83/lib가 있는 폴더에서 node test/t_papers.js <너비>
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), L = path.resolve('v83/lib'), PR = process.env.PRETENDARD; const MAP = [[/dompurify/, L+'/dompurify-3.1.6/package/dist/purify.min.js'], [/highlight/, L+'/highlightjs-cdn-assets-11.9.0/package/highlight.min.js'], [/marked/, L+'/marked-12.0.2/package/marked.min.js'], [/mathjax/, L+'/mathjax-3.2.2/package/es5/tex-svg.js']]; const W = +process.argv[2], shot = process.argv[3];
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: W, height: W < 500 ? 780 : 900 }, deviceScaleFactor: shot ? 2 : 1 }), p = await c.newPage(); let bad = 0; const errs = [];
+  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errs.push(m.text()));
+  await p.route(/jsdelivr/, r => { const f = PR + '/' + decodeURI(r.request().url().split('/variable/')[1]).replace('.min.css', '.css'); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: /css$/.test(f) ? 'text/css' : 'font/woff2', headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
+  await p.route(/cdnjs/, r => { const m = MAP.find(x => x[0].test(r.request().url())); return m ? r.fulfill({ path: m[1], contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }); p.setDefaultTimeout(8000);
+  const say = (ok, t) => { if (!ok) bad++; console.log(ok ? 'OK ' : 'BAD', t); };
+  const wide = async t => { const r = await p.evaluate(() => { const w = document.documentElement.clientWidth, o = [...document.querySelectorAll('main *')].filter(e => { const b = e.getBoundingClientRect(); if (b.right <= w + 1 || !b.width) return false; for (let q = e.parentElement; q; q = q.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(q).overflowX)) return false; return true; }).slice(0, 3).map(e => e.tagName + '.' + e.className); return [document.documentElement.scrollWidth, w, o]; }); say(r[0] <= r[1] && !r[2].length, `${t} 넘침 ${r}`); };
+  await p.goto('http://localhost:8791/#papers'); await p.waitForSelector('.hitem'); say(await p.locator('.hitem').count() === 3, '목록 3편'); await wide('목록'); if (shot) await p.screenshot({ path: `${shot}_list.png`, fullPage: false });
+  for (let i = 0; i < 3; i++) {
+    await p.evaluate(() => go('papers')); await p.locator('.hitem').nth(i).click(); await p.waitForSelector('.p-cite'); await p.waitForTimeout(500);
+    for (const d of await p.locator('details.fold > summary').all()) await d.click(); 
+    await p.evaluate(async () => { for (const im of document.images) { im.loading = 'eager'; await im.decode().catch(() => {}); } }); await p.waitForTimeout(700); const t = await p.locator('h1').first().innerText();
+    say(await p.evaluate(() => [...document.images].every(x => x.naturalWidth > 0)), t + ' 그림 ' + await p.locator('article img').count()); await wide(t);
+    say(!/\$\$|\\\(|@@|undefined|\*\*/.test(await p.evaluate(() => { const a = document.querySelector('article').cloneNode(true); a.querySelectorAll('pre, code').forEach(x => x.remove()); return a.textContent; })), '남은 기호 없음'); say(await p.locator('.codebar.typed').count() === 1, '직접 치기');
+    if (shot) await p.screenshot({ path: `${shot}_${i}.png`, fullPage: true });
+    await p.getByRole('button', { name: '가리고 써 보기' }).click(); const pre = await p.locator('.rew-t').inputValue(); say(/import numpy/.test(pre) && pre.split('\n').length < 14, '준비 줄 ' + (pre.trim().split('\n').length)); await p.getByRole('button', { name: '원래 코드 보기' }).click();
+    await p.getByRole('button', { name: '풀이 보기' }).click(); await p.locator('.ctbox input[type=checkbox]').check(); await p.getByRole('button', { name: '다 읽었어요 ✓' }).click(); say(await p.getByText('읽음 취소').count() === 1, '읽음'); await wide('풀이');
+    await p.locator('.bsec .btn', { hasText: '→' }).first().click(); await p.waitForSelector('.deepbox'); say(/#book/.test(p.url()), '교재로 이동'); await p.locator('.deepbox > summary').click(); await p.locator('.p-go .btn').click(); await p.waitForSelector('.p-cite'); say(await p.locator('h1').first().innerText() === t, '교재 심화 보기에서 돌아오기');
+  }
+  await p.reload(); await p.waitForSelector('.hitem'); say(await p.getByText('읽음 ✓').count() === 3, '새로고침 뒤에도 읽음 3'); const st = await p.evaluate(() => JSON.stringify([state.papers, state.book.ct])); console.log(st);
+  await p.locator('.more > summary').click(); say(await p.locator('.more-panel').getByText('논문 읽기').isVisible(), '더보기 메뉴'); await p.evaluate(() => go('roadmap')); await p.locator('summary', { hasText: '논문 읽기' }).click(); await p.getByRole('button', { name: '논문 읽기 열기 →' }).click(); await p.waitForSelector('.hitem'); say(true, '로드맵에서 열기');
+  say(!errs.length, 'JS 오류 ' + errs.slice(0, 3)); console.log('BAD', bad); await b.close();
+})().catch(e => { console.log('FAIL', e.message.slice(0, 600)); process.exit(1); });
