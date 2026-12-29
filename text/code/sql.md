@@ -48,7 +48,7 @@ FROM complaints
 WHERE status = '처리완료'
   AND received_at >= '2025-07-01' AND received_at < '2025-08-01'
   AND (resolved_at IS NULL OR resolved_at > due_at)     -- 괄호를 빼면 OR 때문에 다른 달까지 섞여요
-ORDER BY received_at;                                   -- 결과: 164행
+ORDER BY received_at;                                   -- 결과: 163행
 
 @@ q1-agg | body | per_card = ok.groupby("card_id").amount.sum()
 SELECT ROUND(AVG(amount))                                 AS per_txn,       -- 결과: 50322
@@ -83,7 +83,7 @@ WITH c2s AS (
   GROUP BY sido
 ), q AS (                           -- 민원은 민원끼리 묶은 다음
   SELECT sido, AVG(satisfaction) AS avg_satis, COUNT(satisfaction) AS n_answers
-  FROM (SELECT * FROM complaints  -- 번호가 겹치면 한 줄만. 어느 줄을 남기느냐로 1~2건 달라질 수 있어요
+  FROM (SELECT * FROM complaints  -- 두 번 들어온 민원은 한 줄만 남겨요
         QUALIFY ROW_NUMBER() OVER (PARTITION BY complaint_id ORDER BY received_at) = 1)
   JOIN c2s USING (card_id)
   GROUP BY sido
@@ -94,10 +94,10 @@ WHERE n_people >= 400
 ORDER BY q.avg_satis;
 
 @@ q1-join | body | wrong = j.complaint_id.notna().sum()
-SELECT COUNT(*) AS n_rows, COUNT(q.complaint_id) AS wrong      -- 결과: 20918, 9000 (2건이면 두 번 셈)
+SELECT COUNT(*) AS n_rows, COUNT(q.complaint_id) AS wrong      -- 결과: 20927, 9000 (2건이면 두 번 셈)
 FROM cards c LEFT JOIN complaints q USING (card_id);
 
-SELECT COUNT(*) AS n_cards                                     -- 결과: 5839 (카드 하나는 한 번)
+SELECT COUNT(*) AS n_cards                                     -- 결과: 5830 (카드 하나는 한 번)
 FROM cards c
 WHERE EXISTS (SELECT 1 FROM complaints q WHERE q.card_id = c.card_id);
 
@@ -141,7 +141,7 @@ GROUP BY status;
 SELECT COUNT(*) FROM complaints WHERE resolved_at < received_at;   -- 결과: 5
 
 @@ q1-spread | body | t = pd.DataFrame({"중앙값": g.median()
-WITH u AS (                         -- 번호가 겹치면 한 줄만. 어느 줄을 남기느냐로 1~2건 달라질 수 있어요
+WITH u AS (                         -- 두 번 들어온 민원은 한 줄만 남겨요
   SELECT * FROM complaints
   QUALIFY ROW_NUMBER() OVER (PARTITION BY complaint_id ORDER BY received_at) = 1
 ), d AS (
@@ -190,7 +190,7 @@ WITH u AS (                         -- 중복을 먼저 지우고, 그다음에 
   FROM u
   WHERE status = '처리완료' AND resolved_at >= received_at AND satisfaction IS NOT NULL
 )
-SELECT COUNT(*) AS n, ROUND(CORR(days, satisfaction), 3) AS pearson   -- 결과: 약 2,200건, -0.53
+SELECT COUNT(*) AS n, ROUND(CORR(days, satisfaction), 3) AS pearson   -- 결과: 2201, -0.533
 FROM d;
 -- 스피어만은 SQL에 바로 쓰는 함수가 없어요. 동점의 평균 순위까지 맞춰야 해서 파이썬이 편해요
 

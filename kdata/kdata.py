@@ -174,6 +174,8 @@ def make_kcard(seed=2026, n_people=15000):
     complaints = pd.DataFrame({"complaint_id": cid, "card_id": cards.card_id.values[cp_card],
                                "complaint_type": ctype, "received_at": recv, "due_at": due_at,
                                "resolved_at": resolved.values, "status": status, "satisfaction": sat})
+    first = np.arange(n_cp); a, b = dup[:30], dup[30:]; first[np.maximum(a, b)] = np.minimum(a, b)
+    complaints = complaints.iloc[first].reset_index(drop=True)                          # 품질: 같은 민원이 두 번 적재됨(내용까지 같음)
     return dict(customers=customers, cards=cards, merchants=merchants, txns=txns,
                 billing=billing, complaints=complaints)
 

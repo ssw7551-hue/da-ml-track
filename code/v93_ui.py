@@ -532,6 +532,10 @@ function splitDeep(box, id) {
 }
 
 """)
+# 실습 탭의 kdata.py를 저장소의 kdata/kdata.py와 맞춘다: 같은 민원이 두 번 적재된 줄은 내용까지 같다(v104)
+K0 = '"resolved_at": resolved.values, "status": status, "satisfaction": sat})\n'
+K1 = K0 + re.search(re.escape(K0) + r"((?:.*\n){2})    return dict", open(f"{R}/kdata/kdata.py", encoding="utf-8").read())[1]
+sub(json.dumps(K0, ensure_ascii=False)[1:-1], json.dumps(K1, ensure_ascii=False)[1:-1])
 # 실습 탭의 SQL 단계에도 파이썬 짝을 붙인다(v103, 글은 text/code/steps.md)
 for head, code in re.findall(r"^@@ \S+ \| ([^\n]+)\n(.*?)(?=^@@ |\Z)", open(f"{R}/text/code/steps.md", encoding="utf-8").read(), re.S | re.M):
     a = f'{{"code": "{head}'; assert s.count(a) == 1, (s.count(a), a)
