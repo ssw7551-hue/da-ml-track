@@ -469,6 +469,17 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .deepbox .md + .md { border-top: 1px solid var(--line); padding-top: 28px; }
 .exmore { margin-top: 14px; }
 .exs h2 small { color: var(--muted); font-size: 0.92rem; font-weight: 500; margin-left: 8px; letter-spacing: 0; }
+.x-rub { align-items: flex-start; font-size: 0.97rem; line-height: 1.55; padding: 4px 0; min-height: 32px; }
+.x-rub input { margin-top: 4px; flex: none; }
+.x-score { font-weight: 700; color: var(--accent); }
+.nav-item .nx { font-style: normal; white-space: pre; }
+@media (max-width: 900px) { .nav-group > .nav-item .nx { display: none; } }
+.x-lead { margin-bottom: 14px; }
+.x-soon { display: grid; }
+.x-soon div { display: grid; gap: 4px; padding: 18px 0; border-top: 1px solid var(--line); }
+.x-soon div:first-child { border-top: 0; padding-top: 4px; }
+.x-soon b { font-size: 1.13rem; }
+.x-soon span { color: var(--muted); word-break: keep-all; }
 .optsec { margin-top: 8px; }
 .optsec > summary { cursor: pointer; padding: 12px 10px; min-height: 44px; color: var(--muted); font-size: 0.95rem; }
 .optsec > summary:hover { color: var(--accent); }
@@ -972,7 +983,7 @@ const NOTES = {}, noteDirty = {}, noteTimer = {}, noteLoaded = {};
 let showNotes = false;
 const LS_KEY = "da-track-state-v1";
 function todayStr(d = new Date()) { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
-const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false }, proj: {} });
+const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false }, proj: {}, exam: { read: {}, ex: {}, ans: {}, rub: {}, last: null } });
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 function normalize(s) {
@@ -988,6 +999,7 @@ function normalize(s) {
     book: s.book && typeof s.book === "object"
       ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) } }
       : { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false },
+    exam: (e => ({ read: { ...(e.read || {}) }, ex: JSON.parse(JSON.stringify(e.ex || {})), ans: { ...(e.ans || {}) }, rub: JSON.parse(JSON.stringify(e.rub || {})), last: typeof e.last === "string" ? e.last : null }))(s.exam && typeof s.exam === "object" ? s.exam : {}),
     proj: s.proj && typeof s.proj === "object" ? JSON.parse(JSON.stringify(s.proj)) : {},
   };
 }
@@ -1430,6 +1442,7 @@ const TABS = [
   { id: "projects", label: "프로젝트" },
   { id: "book", label: "교재" },
   { id: "methods", label: "분석법" },
+  { id: "exam", label: "필기 대비" },
   { id: "lab", label: "개념 실험실" },
   { id: "tutor", label: "AI 튜터" },
   { id: "models", label: "모형 선택 가이드" },
@@ -1439,11 +1452,12 @@ const TABS = [
 ];
 let current = (location.hash || "").slice(1);
 if (!TABS.some(t => t.id === current)) current = "home";
-const MAIN_TABS = ["book", "projects", "methods", "review"];
+const MAIN_TABS = ["book", "projects", "methods", "review", "exam"];
 let conceptId = null, tutorConcept = null, projectId = null;
 function go(id, opts = {}) {
   current = id;
   if (id !== "book") showNotes = false;
+  if (id === "exam") examId = opts.sec || null;
   if (opts.concept) conceptId = opts.concept;
   if (opts.project) projectId = opts.project;
   if (TABS.some(t => t.id === id)) { try { history.replaceState(null, "", "#" + id); } catch {} }
@@ -1457,7 +1471,7 @@ window.addEventListener("hashchange", () => { const id = location.hash.slice(1);
 function renderSide() {
   const due = dueReviews().length, nav = document.getElementById("nav"), was = nav.querySelector(".more");
   const item = t => h("button", { class: "nav-item", "aria-current": t.id === current || (current === "concept" && t.id === "roadmap") || (current === "project" && t.id === "projects") ? "page" : null, onclick: () => go(t.id) },
-    t.label, t.id === "review" && due ? h("span", { class: "count" }, due) : null);
+    t.id === "exam" ? ["필기", h("i", { class: "nx" }, " 대비")] : t.label, t.id === "review" && due ? h("span", { class: "count" }, due) : null);
   const keep = was && was.open && was.dataset.at === current;
   nav.replaceChildren(...MAIN_TABS.map(id => item(TABS.find(t => t.id === id))),
     h("details", { class: "more", open: keep, "data-at": current }, h("summary", { class: "nav-item" }, "더보기"),
@@ -1470,13 +1484,14 @@ function renderCrumbs() {
   if (current === "concept" && BY_ID[conceptId]) {
     const q = QUARTERS.find(x => x.id === BY_ID[conceptId].q);
     parts.push(h("button", { onclick: () => jumpVol(q.id) }, `← 로드맵 · ${QUARTERS.indexOf(q) + 1}권`));
-  } else if (current === "project" && PROJ_BY_ID[projectId]) parts.push(h("button", { onclick: () => go("projects") }, "← 프로젝트"));
+  } else if (current === "exam" && examId) parts.push(h("button", { onclick: () => go("exam") }, "← 필기 대비 · 알고리즘과 자료구조"));
+  else if (current === "project" && PROJ_BY_ID[projectId]) parts.push(h("button", { onclick: () => go("projects") }, "← 프로젝트"));
   document.getElementById("crumbs").replaceChildren(...parts);
 }
 function render() {
   flushAllNotes();
   renderSide(); renderCrumbs();
-  const fn = { home: viewHome, roadmap: viewRoadmap, projects: viewProjects, project: viewProject, book: viewBook, methods: viewMethods, concept: viewConcept, lab: viewLab, tutor: viewTutor, models: viewModels, report: viewReport, review: viewReview, log: viewLog }[current] || viewHome;
+  const fn = { home: viewHome, roadmap: viewRoadmap, projects: viewProjects, project: viewProject, book: viewBook, methods: viewMethods, exam: viewExam, concept: viewConcept, lab: viewLab, tutor: viewTutor, models: viewModels, report: viewReport, review: viewReview, log: viewLog }[current] || viewHome;
   document.getElementById("view").replaceChildren(...fn().filter(Boolean));
 }
 document.getElementById("brand").addEventListener("click", () => go("home"));
@@ -3095,6 +3110,71 @@ function recommendBase(p, y, c) {
     R.concepts = ["q4-rfm", "q4-cluster", "q6-pca", "q6-gmm"].concat(c.unstructured ? ["q7-embed"] : []);
   }
   return R;
+}
+/* ───────── 필기 대비 ───────── */
+// 교재와 섞이지 않는 별도 파트: 본문은 exam/algo.json, 진도와 답안은 state.exam 에만 둔다
+let EXAM = null, examLoad = "", examId = null;
+async function loadExam() {
+  if (examLoad) return;
+  examLoad = "loading";
+  try { const r = await fetch("exam/algo.json", { cache: "no-cache" }); if (!r.ok) throw new Error(String(r.status)); EXAM = (await r.json()).secs; examLoad = "ok"; }
+  catch { examLoad = "none"; }
+  if (current === "exam") render();
+}
+const openExam = id => go("exam", { sec: id });
+const EXAM_NEXT = [["전산 필기", "데이터베이스, 운영체제, 네트워크, 보안, 소프트웨어 공학"], ["통계 필기", "추정과 검정 이론, 회귀 이론, 실험계획, 표본조사, 시계열"]];
+function viewExam() {
+  if (!examLoad) loadExam();
+  const E = state.exam, x = EXAM && EXAM.find(s => s.id === examId);
+  if (!EXAM) return [h("div", { class: "page-head" }, h("h1", null, "필기 대비")), h("p", { class: "muted" }, examLoad === "none" ? "글을 불러오지 못했어요. 새로고침해 주세요." : "글을 불러오는 중이에요…")];
+  if (!x) return examHome(E);
+  if (E.last !== x.id) { E.last = x.id; save(); }
+  const i = EXAM.indexOf(x), next = EXAM[i + 1], prev = EXAM[i - 1], read = !!E.read[x.id], parts = splitDeep(richMd(x.body), x.id);
+  const show = (box, btn, a, b) => { box.hidden = !box.hidden; btn.textContent = box.hidden ? a : b; if (!box.hidden) { mathQueue.push(box); typesetMath(); } };
+  const flip = (key, bag, k, on) => { const v = new Set(bag[key] || []); if (on) v.add(k); else v.delete(k); bag[key] = [...v].sort((a, b) => a - b); save(); };
+  const quiz = x.quiz.map((e, k) => {
+    const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(e.a)), on = (E.ex[x.id] || []).includes(k);
+    const card = h("div", { class: "ex" + (on ? " done" : "") }, h("div", { class: "ex-head" }, h("b", null, `문제 ${k + 1}`)), richMd(e.q),
+      h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", onclick: ev => show(ans, ev.currentTarget, "풀이 보기", "풀이 접기") }, "풀이 보기"),
+        h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: on, onchange: ev => { flip(x.id, E.ex, k, ev.target.checked); card.classList.toggle("done", ev.target.checked); } }), "풀었어요")), ans);
+    return card;
+  });
+  const write = x.write.map((e, k) => {
+    const key = x.id + "#" + k, ta = h("textarea", { class: "memo-ta", rows: 6, maxlength: 3000, placeholder: "시험지에 쓰듯이 문장으로 적어 봐요. 쓰는 대로 저장돼요.", "aria-label": `서술형 ${k + 1} 내 답안`, oninput: ev => { E.ans[key] = ev.target.value; save(); } });
+    ta.value = E.ans[key] || "";
+    const score = h("p", { class: "x-score", role: "status" }), paint = () => { const n = (E.rub[key] || []).length; score.textContent = n === e.c.length ? `기준 ${n}개를 모두 담았어요` : `기준 ${e.c.length}개 중 ${n}개를 담았어요`; };
+    const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "모범 답안"), richMd(e.a), h("span", { class: "eyebrow" }, "내 답안에 있는 것만 표시해요"),
+      ...e.c.map((c, j) => h("label", { class: "toggle x-rub" }, h("input", { type: "checkbox", checked: (E.rub[key] || []).includes(j), onchange: ev => { flip(key, E.rub, j, ev.target.checked); paint(); } }), h("span", null, c))), score);
+    paint();
+    return h("div", { class: "ex" }, h("div", { class: "ex-head" }, h("b", null, `서술형 ${k + 1}`)), richMd(e.q), ta,
+      h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", onclick: ev => show(ans, ev.currentTarget, "모범 답안과 채점 기준 보기", "모범 답안 접기") }, "모범 답안과 채점 기준 보기")), ans);
+  });
+  const art = h("article", { class: "chap" },
+    h("div", { class: "intro" }, h("section", null, h("h2", null, "이럴 때 써요"), h("ul", null, ...x.use.map(u => h("li", null, lineMd(u))))), h("section", { class: "easybox" }, h("h2", null, "쉽게 말하면"), h("p", null, lineMd(x.easy)))),
+    parts.main,
+    h("section", { class: "bsec", "data-sec": "흔한 실수" }, h("h2", null, "흔한 실수"), richMd(x.miss)),
+    h("section", { class: "bsec exs", "data-sec": "짧은 문제" }, h("h2", null, "짧은 문제"), ...quiz),
+    h("section", { class: "bsec exs", "data-sec": "서술형 연습" }, h("h2", null, "서술형 연습"), h("p", { class: "muted x-lead" }, "먼저 직접 써 보고, 모범 답안과 견줘 봐요."), ...write),
+    parts.nd ? h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } }, h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, `더 깊이 ${parts.nd}개. 처음엔 건너뛰어도 괜찮아요`)), h("div", { class: "fold-b" }, parts.deep)) : null,
+    h("div", { class: "stack", style: "gap:24px" },
+      h("div", null, h("button", { class: read ? "btn" : "btn primary", type: "button", onclick: () => { if (read) delete E.read[x.id]; else E.read[x.id] = todayStr(); save(); const y = window.scrollY; render(); window.scrollTo(0, y); } }, read ? "읽음 취소" : "다 읽었어요 ✓")),
+      next ? h("button", { class: "next", type: "button", onclick: () => openExam(next.id) }, h("small", null, `다음 글 · ${i + 2}절 · ${next.min}분`), h("b", null, next.t), h("span", null, next.g)) : null,
+      h("div", { class: "book-nav" }, prev ? h("button", { class: "btn quiet", type: "button", onclick: () => openExam(prev.id) }, `← 이전 글: ${prev.t}`) : h("span"))));
+  const heads = [...art.querySelectorAll(":scope > .md > h3"), ...art.querySelectorAll(":scope > [data-sec]")];
+  const rail = h("div", { class: "rail" },
+    h("details", { class: "local", open: window.innerWidth > 900 }, h("summary", null, "이 글의 목차"), ...heads.map(el => { const b = h("button", { type: "button", onclick: () => el.scrollIntoView({ block: "start" }) }, el.dataset.sec || el.textContent); b._el = el; return b; })),
+    h("div", { class: "tools" }, h("button", { class: "btn quiet", type: "button", onclick: () => go("exam") }, "필기 대비 목차")));
+  setTimeout(() => { typesetMath(); spy(); }, 0);
+  return [h("div", { class: "book" }, h("div", { class: "chap-head" }, h("p", { class: "meta" }, `필기 대비 · ${i + 1}절 · ${x.min}분`, read ? " · 읽음 ✓" : ""), h("h1", null, x.t), h("p", { class: "sub" }, lineMd(x.g))), rail, art)];
+}
+function examHome(E) {
+  const n = EXAM.filter(s => E.read[s.id]).length, last = EXAM.find(s => s.id === E.last && !E.read[s.id]), cur = last || EXAM.find(s => !E.read[s.id]);
+  setTimeout(() => typesetMath(), 0);
+  return [h("div", { class: "page-head" }, h("h1", null, "필기 대비"), h("p", null, "금융 공기업 필기시험의 전공 과목을 따로 모았어요. 읽고, 풀고, 서술형 답안까지 써 봐요."),
+      cur ? h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: () => openExam(cur.id) }, `${E.last ? "이어서" : "처음부터"} 읽기: ${cur.t.split(":")[0]}`)) : null),
+    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "알고리즘과 자료구조"), h("p", null, n ? `${EXAM.length}개 중 ${n}개 읽었어요` : `글 ${EXAM.length}개, 순서대로 읽으면 돼요`)),
+      h("div", { class: "hlist" }, ...EXAM.map((s, i) => h("button", { class: "hitem", type: "button", onclick: () => openExam(s.id) }, h("b", null, s.t), h("span", null, lineMd(s.g)), h("small", null, `${i + 1}절 · ${s.min}분${E.read[s.id] ? " · 읽음 ✓" : ""}`))))),
+    h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "준비 중이에요"), h("p", null, "다음에 이어서 만들 과목이에요")), h("div", { class: "x-soon" }, ...EXAM_NEXT.map(([a, b]) => h("div", null, h("b", null, a), h("span", null, b)))))];
 }
 /* ───────── 분석법 모음집 ───────── */
 // 자료는 book/methods.json 에 있고 메뉴를 처음 열 때만 읽는다
