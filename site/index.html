@@ -459,6 +459,21 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .goals li + li { margin-top: 4px; }
 .chap .md > h3:first-child { margin-top: 0; }
 .chap [data-sec], .chap .md h3 { scroll-margin-top: 88px; }
+.codebar.typed { justify-content: flex-start; flex-wrap: wrap; gap: 6px 8px; padding: 6px 8px 6px 14px; }
+.codebar.typed .copy { min-height: 32px; padding: 2px 10px; font-size: 0.78rem; }
+.ty { margin-right: auto; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.ty.on { color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; }
+.rew { padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.rew > * { min-width: 0; }
+.rew-h, .rew-r p { margin: 0; font-size: 0.92rem; line-height: 1.6; }
+.rew-t { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: 16px; line-height: 1.6; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); resize: vertical; white-space: pre; overflow-x: auto; tab-size: 4; }
+.rew-t:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rew-r:empty { display: none; }
+.rew-r pre { padding: 10px 0 0; }
+.rew-r mark { background: var(--accent-soft); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.ctbox .ex h3 { margin: 0; font-size: 1.08rem; }
+.ctbox .ex + .ex { margin-top: 14px; }
+.ctbox .ex > .md { min-width: 0; }
 .deepbox { border-bottom: 1px solid var(--line); }
 .deepbox .md + .md { border-top: 1px solid var(--line); padding-top: 28px; }
 .exmore { margin-top: 14px; }
@@ -1000,7 +1015,7 @@ function normalize(s) {
     logs: Array.isArray(s.logs) ? s.logs.slice(0, 200) : [],
     notion: s.notion && typeof s.notion === "object" ? { rootUrl: s.notion.rootUrl || null, dsId: s.notion.dsId || null, dbUrl: s.notion.dbUrl || null, v: s.notion.v || 1, pages: { ...(s.notion.pages || {}) } } : null,
     book: s.book && typeof s.book === "object"
-      ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) } }
+      ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) } }
       : { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false },
     exam: (e => ({ read: { ...(e.read || {}) }, ex: JSON.parse(JSON.stringify(e.ex || {})), ans: { ...(e.ans || {}) }, rub: JSON.parse(JSON.stringify(e.rub || {})), last: typeof e.last === "string" ? e.last : null }))(s.exam && typeof s.exam === "object" ? s.exam : {}),
     proj: s.proj && typeof s.proj === "object" ? JSON.parse(JSON.stringify(s.proj)) : {},
@@ -1548,7 +1563,7 @@ window.addEventListener("unhandledrejection", e => showFatal((e.reason && (e.rea
 })();
 
 /* ───────── 대시보드 ───────── */
-const MINS = {"q1-frame":8,"q1-kdata":14,"q1-olist":8,"q1-model":9,"q1-git":4,"q1-select":8,"q1-agg":12,"q1-join":8,"q1-pandas":9,"q1-quality":8,"q1-cte":7,"q1-center":11,"q1-spread":10,"q1-dist":11,"q1-outlier":12,"q1-corr":13,"q1-bq":6,"q1-privacy":6,"q1-event":10,"q1-window":11,"q1-bias":10,"q1-metric":7,"q1-unit":6,"q1-funnel":13,"q1-cohort":14,"q1-simpson":11,"q1-bigdata":11,"q1-askdrill":8,"q1-pffirst":10,"q2-prob":9,"q2-sampling":8,"q2-ci":11,"q2-bootstrap":6,"q2-test":8,"q2-ttest":11,"q2-chisq":10,"q2-nonpar":7,"q2-power":10,"q2-multi":10,"q2-ab":11,"q2-srm":7,"q2-cuped":7,"q2-bayes":7,"q2-ratio":8,"q2-seq":6,"q2-sqldrill":10,"q3-linreg":17,"q3-diag":11,"q3-interact":10,"q3-collinear":11,"q3-biasvar":9,"q3-logit":13,"q3-poisson":11,"q3-classeval":12,"q3-modelcmp":8,"q3-cv":10,"q3-aic":9,"q3-leak":11,"q3-regul":10,"q3-tree":11,"q3-mlflow":9,"q3-feature":8,"q3-imbal":9,"q3-explain":12,"q3-predint":10,"q3-influence":12,"q3-transform":10,"q3-ftest":9,"q3-wls":10,"q4-causal":9,"q4-did":12,"q4-psm":12,"q4-rdd":10,"q4-synth":8,"q4-uplift":11,"q4-survey":7,"q3-ts":11,"q3-surv":12,"q3-anom":10,"q4-rfm":6,"q4-cluster":11,"q4-report":5,"q4-text":5,"q4-qual":5,"q4-ltv":9,"q4-attr":6,"q4-case":6,"q4-llm":5,"q4-spark":5,"q4-dbt":5,"q4-intake":6,"q4-tsml":9,"q4-pubdata":7,"q4-apiportal":8,"q4-apikosis":6,"q4-apidatalab":6,"q4-apisteam":8,"q4-pfpolicy":11,"q4-pfinterest":6,"q4-pfpipe":6,"q4-scenario":3,"q4-story":6,"q4-score":16,"q4-discrim":13,"q4-vintage":14,"q4-scoremon":12,"q4-arima":14,"q4-panel":13,"q4-realloan":14,"q4-realmacro":12,"q4-realpanel":13,"q4-readcap":14,"q4-ifrs9":13,"q4-supervise":12,"q4-tsfm":8,"q5-py":7,"q5-numpy":6,"q5-linalg":6,"q5-lsq":7,"q5-eig":7,"q5-grad":7,"q5-gd":7,"q5-mle":7,"q5-info":6,"q5-test":6,"q6-scratch":9,"q6-sklearn":9,"q6-knn":8,"q6-svm":9,"q6-boost":11,"q6-tune":11,"q6-pca":11,"q6-gmm":9,"q6-calib":13,"q6-error":10,"q6-recsys":12,"q6-compete":10,"q6-aidata":15,"q6-choose":28,"q6-choosecase":17,"q6-choosedrill":7,"q6-gbdt3":9,"q6-ebm":8,"q6-conformal":7,"q6-anomaly":8,"q6-cluster2":7,"q7-micro":11,"q7-tensor":9,"q7-mlp":14,"q7-optim":13,"q7-reg":12,"q7-cnn":13,"q7-transfer":10,"q7-embed":10,"q7-rnn":10,"q7-attn":10,"q7-transformer":9,"q7-tabular":10,"q7-tsdl":11,"q7-finxai":20,"q7-ssl":7,"q7-lora":7,"q8-track":7,"q8-bigml":7,"q8-mixed":12,"q8-bayes":12,"q8-dml":10,"q8-serve":6,"q8-docker":4,"q8-monitor":13,"q8-pipeline":5,"q8-llm":6,"q8-rag":6,"q8-llmeval":10,"q8-agent":14,"q8-risk":11,"q8-interview":6};
+const MINS = {"q1-frame":9,"q1-kdata":14,"q1-olist":8,"q1-model":9,"q1-git":4,"q1-select":8,"q1-agg":12,"q1-join":8,"q1-pandas":9,"q1-quality":8,"q1-cte":7,"q1-center":11,"q1-spread":10,"q1-dist":11,"q1-outlier":12,"q1-corr":13,"q1-bq":6,"q1-privacy":6,"q1-event":10,"q1-window":11,"q1-bias":10,"q1-metric":7,"q1-unit":6,"q1-funnel":13,"q1-cohort":14,"q1-simpson":11,"q1-bigdata":11,"q1-askdrill":8,"q1-pffirst":10,"q2-prob":9,"q2-sampling":8,"q2-ci":11,"q2-bootstrap":6,"q2-test":8,"q2-ttest":11,"q2-chisq":10,"q2-nonpar":7,"q2-power":10,"q2-multi":10,"q2-ab":11,"q2-srm":7,"q2-cuped":7,"q2-bayes":7,"q2-ratio":8,"q2-seq":6,"q2-sqldrill":10,"q3-linreg":17,"q3-diag":11,"q3-interact":10,"q3-collinear":11,"q3-biasvar":9,"q3-logit":13,"q3-poisson":11,"q3-classeval":12,"q3-modelcmp":8,"q3-cv":10,"q3-aic":9,"q3-leak":11,"q3-regul":10,"q3-tree":11,"q3-mlflow":9,"q3-feature":8,"q3-imbal":9,"q3-explain":12,"q3-predint":10,"q3-influence":12,"q3-transform":10,"q3-ftest":9,"q3-wls":10,"q4-causal":9,"q4-did":12,"q4-psm":12,"q4-rdd":10,"q4-synth":8,"q4-uplift":11,"q4-survey":7,"q3-ts":11,"q3-surv":12,"q3-anom":10,"q4-rfm":6,"q4-cluster":11,"q4-report":5,"q4-text":5,"q4-qual":5,"q4-ltv":9,"q4-attr":6,"q4-case":6,"q4-llm":5,"q4-spark":5,"q4-dbt":5,"q4-intake":6,"q4-tsml":9,"q4-pubdata":7,"q4-apiportal":8,"q4-apikosis":6,"q4-apidatalab":6,"q4-apisteam":8,"q4-pfpolicy":11,"q4-pfinterest":6,"q4-pfpipe":6,"q4-scenario":3,"q4-story":6,"q4-score":16,"q4-discrim":13,"q4-vintage":14,"q4-scoremon":12,"q4-arima":14,"q4-panel":13,"q4-realloan":14,"q4-realmacro":12,"q4-realpanel":13,"q4-readcap":14,"q4-ifrs9":13,"q4-supervise":12,"q4-tsfm":8,"q5-py":7,"q5-numpy":6,"q5-linalg":6,"q5-lsq":7,"q5-eig":7,"q5-grad":7,"q5-gd":7,"q5-mle":7,"q5-info":6,"q5-test":6,"q6-scratch":9,"q6-sklearn":9,"q6-knn":8,"q6-svm":9,"q6-boost":11,"q6-tune":11,"q6-pca":11,"q6-gmm":9,"q6-calib":13,"q6-error":10,"q6-recsys":12,"q6-compete":10,"q6-aidata":15,"q6-choose":28,"q6-choosecase":17,"q6-choosedrill":7,"q6-gbdt3":9,"q6-ebm":8,"q6-conformal":7,"q6-anomaly":8,"q6-cluster2":7,"q7-micro":11,"q7-tensor":9,"q7-mlp":14,"q7-optim":13,"q7-reg":12,"q7-cnn":13,"q7-transfer":10,"q7-embed":10,"q7-rnn":10,"q7-attn":10,"q7-transformer":9,"q7-tabular":10,"q7-tsdl":11,"q7-finxai":20,"q7-ssl":7,"q7-lora":7,"q8-track":7,"q8-bigml":7,"q8-mixed":12,"q8-bayes":12,"q8-dml":10,"q8-serve":6,"q8-docker":4,"q8-monitor":13,"q8-pipeline":5,"q8-llm":6,"q8-rag":6,"q8-llmeval":10,"q8-agent":14,"q8-risk":11,"q8-interview":6};
 // 권마다 그 권에서 다루는 그림 하나: 분포, 두 집단, 회귀, 이중차분, 경사하강, 나무, 합성곱, 관리도
 const COVERS = [["#f6ecee", "#8a2433", "#8a2433"], ["#8a2433", "#ffffff", "#ffd3da"], ["#e6eeec", "#1c4a45", "#b83246"], ["#241a1d", "#ffffff", "#ff8fa0"], ["#ebe7f4", "#43336f", "#b83246"], ["#f7e9df", "#6a3413", "#a3263a"], ["#1d3150", "#ffffff", "#ffb3bf"], ["#e4edf6", "#21385c", "#b83246"]];
 // 얇은 선으로 그린 도판. 흐린 눈금과 넓은 면은 배경, 굵은 선 하나만 그 권의 주제
@@ -1783,6 +1798,61 @@ function viewProject() {
 /* ───────── 실습 코드 읽기 (코드 → 설명 → 코드 → 설명) ───────── */
 const LANG_LABEL = { python: "Python", sql: "SQL", bash: "터미널", yaml: "YAML", dockerfile: "Dockerfile", text: "채점 기준", r: "R" };
 const walkState = {};   // 개념별 { shown: 펼친 단계 수, ex: 설명을 연 단계 }
+// 가리고 써 보기: 맨 앞의 준비 줄(불러오기·예시 표)은 미리 적어 주고, 쓴 글을 원래 코드와 낱말 단위로 견준다
+const drafts = {};
+const TOK = { python: /#[^\n]*|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[\w가-힣]+|[^\s\w가-힣])/g, sql: /--[^\n]*|("[^"\n]*"|'[^'\n]*'|`[^`\n]*`|[\w가-힣]+|[^\s\w가-힣])/g };
+function tokens(text, lang) {
+  const src = String(text).replace(/[‘’]/g, "'").replace(/[“”]/g, '"'), out = [];
+  for (const m of src.matchAll(TOK[lang] || TOK.python)) if (m[1] && !(lang === "sql" && m[1] === ";")) {
+    const quoted = /^["'`]/.test(m[1]) && m[1].length > 1;
+    out.push({ t: quoted ? '"' + m[1].slice(1, -1) + '"' : lang === "sql" ? m[1].toUpperCase() : m[1], at: m.index, n: m[1].length });
+  }
+  return out;
+}
+function compareCode(want, got, lang) {
+  const A = tokens(want, lang), B = tokens(got, lang), n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i].t === B[j].t ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const miss = []; let i = 0, j = 0;
+  while (i < n) { if (j < m && A[i].t === B[j].t && L[i][j] === L[i + 1][j + 1] + 1) { i++; j++; } else if (j < m && L[i][j + 1] >= L[i + 1][j]) j++; else miss.push(A[i++]); }
+  return { miss, extra: m - L[0][0] };
+}
+function setupLines(text) {
+  const lines = text.split("\n"), out = []; let k = 0;
+  while (k < lines.length) {
+    let e = k, s = lines[k]; const open = x => (x.replace(/"[^"]*"|'[^']*'|#.*$/gm, "").match(/[([{]/g) || []).length - (x.replace(/"[^"]*"|'[^']*'|#.*$/gm, "").match(/[)\]}]/g) || []).length;
+    while (open(s) > 0 && e + 1 < lines.length) s += "\n" + lines[++e];
+    if (!/^\s*$|^(#|--|import |from |pd\.set_option|globals\(\))|make_\w+\(|^\w+(, \w+)* = (pd\.(DataFrame|Series)\(|np\.(array|random\.default_rng)\(|[[{\d])/.test(s)) break;
+    out.push(s); k = e + 1;
+  }
+  return lines.slice(k).some(x => x.trim()) && out.some(x => x.trim()) ? out.join("\n").trimEnd() + "\n" : "";
+}
+function rewritePanel(text, lang, close) {
+  const pre = setupLines(text), res = h("div", { class: "rew-r", role: "status" });
+  const ta = h("textarea", { class: "rew-t", rows: Math.min(18, text.split("\n").length + 2), spellcheck: "false", autocapitalize: "off", autocomplete: "off", autocorrect: "off", "aria-label": "기억해서 쓰는 코드",
+    oninput: () => { drafts[text] = ta.value; },
+    onkeydown: ev => {   // 줄을 바꾸면 들여쓰기를 이어 준다
+      if (ev.key !== "Enter" || ev.isComposing || ev.shiftKey) return; ev.preventDefault();
+      const at = ta.selectionStart, line = ta.value.slice(0, at).split("\n").pop(), ind = line.match(/^ */)[0] + (lang === "python" && /:\s*$/.test(line) ? "    " : "");
+      ta.setRangeText("\n" + ind, at, ta.selectionEnd, "end"); drafts[text] = ta.value;
+    } });
+  ta.value = drafts[text] != null ? drafts[text] : pre;
+  const check = () => {
+    if (!ta.value.slice(ta.value.startsWith(pre) ? pre.length : 0).trim()) { res.replaceChildren(h("p", null, "아직 쓴 코드가 없어요. 기억나는 줄부터 써 봐요.")); return; }
+    const { miss, extra } = compareCode(text, ta.value, lang), code = h("code"); let at = 0;
+    miss.forEach(x => { code.append(text.slice(at, x.at), h("mark", null, text.slice(x.at, x.at + x.n))); at = x.at + x.n; }); code.append(text.slice(at));
+    res.replaceChildren(...(!miss.length && !extra ? [h("p", null, h("b", null, "그대로 다 썼어요!"), " 이제 코랩에서 실행해 봐요.")]
+      : [h("p", null, h("b", null, miss.length ? "내 코드에 없는 부분을 표시했어요." : "원래 코드는 다 들어 있고, 더 쓴 부분이 있어요."), " 글자가 달라도 결과가 같으면 맞은 거예요. 코랩에서 실행해 비교해 봐요."), ...(miss.length ? [h("pre", null, code)] : [])]));
+  };
+  return h("div", { class: "rew" }, h("p", { class: "rew-h" }, pre ? "준비 줄은 적어 뒀어요. 그 아래를 기억해서 써 봐요." : "기억해서 써 봐요. 막히면 코드 아래 설명만 살짝 봐도 좋아요."), ta,
+    h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: check }, "확인하기"), h("button", { class: "btn quiet", type: "button", onclick: close }, "원래 코드 보기")), res);
+}
+let typOf = null;   // 지금 그리는 본문에서 코드 글 → 't'(직접 치기)·'c'(복사)
+function typMap(body, typ) {
+  const m = new Map(); let i = 0;
+  for (const x of String(body).matchAll(/^```(\S*)[^\n]*\n([\s\S]*?)^```/gm)) if (x[1] !== "walk" && x[1] !== "output") m.set(x[2].replace(/\n$/, ""), typ[i++]);
+  return m;
+}
+function typedMd(body, typ) { typOf = typ ? typMap(body, typ) : null; try { return richMd(body); } finally { typOf = null; } }
 function codeBlock(text, lang) {
   const code = h("code", { class: "hljs language-" + lang });
   code.textContent = text;
@@ -1792,7 +1862,13 @@ function codeBlock(text, lang) {
     try { await navigator.clipboard.writeText(text); b.textContent = "복사됨"; } catch { b.textContent = "복사 안 됨"; }
     setTimeout(() => { b.textContent = "복사"; }, 1400);
   } }, "복사");
-  return h("div", { class: "codewrap" }, h("div", { class: "codebar" }, h("span", null, LANG_LABEL[lang] || lang), copy), h("pre", null, code));
+  const ty = typOf && typOf.get(text), pre = h("pre", null, code);
+  if (ty !== "t" && ty !== "c") return h("div", { class: "codewrap" }, h("div", { class: "codebar" }, h("span", null, LANG_LABEL[lang] || lang), copy), pre);
+  const box = h("div", { class: "codewrap" });
+  const back = () => { box.lastChild.replaceWith(pre); copy.hidden = hide.hidden = false; hide.focus({ preventScroll: true }); };
+  const hide = h("button", { class: "copy", type: "button", hidden: ty === "c", onclick: () => { const r = rewritePanel(text, lang, back); pre.replaceWith(r); copy.hidden = hide.hidden = true; r.querySelector("textarea").focus({ preventScroll: true }); } }, "가리고 써 보기");
+  box.append(h("div", { class: "codebar typed" }, h("span", null, LANG_LABEL[lang] || lang), h("span", { class: ty === "t" ? "ty on" : "ty" }, ty === "t" ? "직접 치기" : "복사해도 돼요"), hide, copy), pre);
+  return box;
 }
 // SQL과 Python으로 같은 일을 하는 코드를 위아래로 함께 보여 준다. 숨기거나 고르는 버튼은 없다
 function codeTabs(a, b) {
@@ -1964,6 +2040,9 @@ function richMd(text) {
   box.querySelectorAll("code.language-output").forEach(el => el.parentElement && el.parentElement.classList.add("outblock"));
   box.querySelectorAll("img").forEach(im => { im.loading = "lazy"; im.decoding = "async"; });
   if (window.hljs) box.querySelectorAll("pre code:not(.language-output)").forEach(el => { try { window.hljs.highlightElement(el); } catch {} });
+  if (typOf) box.querySelectorAll("pre > code[class*=language-]:not(.language-output)").forEach(el => {
+    const t = el.textContent.replace(/\n$/, ""); if (/^[tc]$/.test(typOf.get(t) || "")) el.parentElement.replaceWith(codeBlock(t, el.className.match(/language-(\S+)/)[1]));
+  });
   if (tabs.length) box.querySelectorAll("p").forEach(p => {
     const m = p.textContent.trim().match(/^@@T(\d+)@@$/);
     if (m && tabs[+m[1]]) p.replaceWith(tabs[+m[1]]);
@@ -2143,6 +2222,21 @@ function spy() {
   bs.forEach((b, i) => { if (i === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
 }
 window.addEventListener("scroll", () => { if (!spyWait) { spyWait = true; requestAnimationFrame(spy); } }, { passive: true });
+// 코딩테스트 연습: 문제와 맞는 결과만 보이고 풀이는 접어 둔다
+function ctSection(c, list) {
+  const done = new Set((state.book.ct || {})[c.id] || []), small = h("small"), count = () => { small.textContent = done.size ? `${done.size}개 풀었어요` : `${list.length}문제 · ${list.reduce((a, x) => a + x.min, 0)}분`; };
+  count();
+  return h("details", { class: "fold ctbox", "data-sec": "코딩테스트 연습", ontoggle: ev => { if (ev.currentTarget.open) typesetMath(); } },
+    h("summary", null, h("b", null, "코딩테스트 연습"), small, h("span", null, "이 글에서 배운 걸로 푸는 시험형 문제예요. 시간을 재고 풀어 봐요")),
+    h("div", { class: "fold-b" }, h("p", { class: "muted" }, "코드를 보지 말고 빈 코랩 칸에서 풀어요.", list.some(x => x.lang === "SQL") ? [" SQL은 이 글의 표를 불러온 다음 ", h("code", null, "import duckdb"), ", ", h("code", null, 'duckdb.sql(\'\'\'SELECT …\'\'\').df()'), "로 실행해요. pandas로 풀어도 좋아요."] : ""),
+      ...list.map((x, k) => {
+        const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(x.a));
+        const card = h("div", { class: "ex" + (done.has(k) ? " done" : "") }, h("div", { class: "ex-head" }, h("b", null, x.lang), h("span", { class: "pill" }, `${x.min}분`)), h("h3", null, x.t), richMd(x.q),
+          h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", "aria-expanded": "false", onclick: ev => { ans.hidden = !ans.hidden; ev.currentTarget.textContent = ans.hidden ? "풀이 보기" : "풀이 접기"; ev.currentTarget.setAttribute("aria-expanded", String(!ans.hidden)); } }, "풀이 보기"),
+            h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: done.has(k), onchange: ev => { if (ev.target.checked) done.add(k); else done.delete(k); state.book.ct = { ...(state.book.ct || {}), [c.id]: [...done].sort((a, b) => a - b) }; card.classList.toggle("done", ev.target.checked); count(); save(); } }), "풀었어요")), ans);
+        return card;
+      })));
+}
 function bookToc(c) {
   const row = x => IS_TASK(x)
     ? h("button", { class: "sec task", type: "button", onclick: () => openConcept(x.id) }, h("span", null, "과제"), h("span", null, x.title + " ↗"))
@@ -2180,7 +2274,7 @@ function viewBook() {
       h("div", { class: "md" }, h("p", null, h("b", null, "핵심: "), c.gist), h("p", null, h("b", null, "쉽게 말하면: "), c.easy)),
       h("div", { class: "row" }, h("button", { class: "btn primary", onclick: () => openConcept(c.id) }, "개념 카드 보기", h("span", { class: "arrow" }, "↗"))))];
   else {
-    const parts = splitDeep(richMd(B.body), c.id), exDone = new Set(state.book.ex[c.id] || []);
+    const parts = splitDeep(typedMd(B.body, B.typ), c.id), exDone = new Set(state.book.ex[c.id] || []);
     const exCards = () => B.exercises.map((e, k) => {
           const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(e.a));
           const card = h("div", { class: "ex" + (exDone.has(k) ? " done" : "") },
@@ -2213,6 +2307,7 @@ function viewBook() {
       B.practice ? h("section", { class: "bsec", "data-sec": "실무에서는" }, h("h2", null, "실무에서는"), richMd(B.practice)) : null,
       B.pitfalls ? h("section", { class: "bsec", "data-sec": "흔한 실수" }, h("h2", null, "흔한 실수"), richMd(B.pitfalls)) : null,
       B.exercises && B.exercises.length ? exSection() : null,
+      B.ct ? ctSection(c, B.ct) : null,
       h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } },
         h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, [parts.nd ? `더 깊이 ${parts.nd}개` : "", "참고 자료"].filter(Boolean).join(" · ") + ". 처음엔 건너뛰어도 괜찮아요")),
         h("div", { class: "fold-b" }, parts.deep.firstChild ? parts.deep : null, h("div", { class: "md" }, h("h3", null, "참고 자료"),

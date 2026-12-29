@@ -25,7 +25,7 @@ npm i playwright   # 화면 테스트용
 ## 자주 하는 일
 - **지금 쓰는 전체 빌드(v103부터):** 여러 번 돌려도 결과가 같아.
   ```bash
-  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py
+  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && python3 code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py
   denv/bin/pip install sqlglot && denv/bin/python code/check_code_pairs.py '^q1-'   # SQL과 파이썬 답을 나란히 출력
   ```
   코드 짝은 `text/code/`에 있어: `sql.md`(붙일 SQL), `py.md`(붙일 파이썬), `fix.md`(고칠 코드), `steps.md`(실습 탭).

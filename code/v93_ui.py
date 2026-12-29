@@ -624,5 +624,110 @@ cut(".chap .md > details.deep { border-top", ".intro { display: grid;", """.deep
 .optsec > summary { cursor: pointer; padding: 12px 10px; min-height: 44px; color: var(--muted); font-size: 0.95rem; }
 .optsec > summary:hover { color: var(--accent); }
 """)
+# ── 직접 치기·가리고 써 보기·코딩테스트(v105). 교재 데이터의 typ·ct가 있는 절에만 나온다 ──
+sub('function codeBlock(text, lang) {', r"""// 가리고 써 보기: 맨 앞의 준비 줄(불러오기·예시 표)은 미리 적어 주고, 쓴 글을 원래 코드와 낱말 단위로 견준다
+const drafts = {};
+const TOK = { python: /#[^\n]*|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[\w가-힣]+|[^\s\w가-힣])/g, sql: /--[^\n]*|("[^"\n]*"|'[^'\n]*'|`[^`\n]*`|[\w가-힣]+|[^\s\w가-힣])/g };
+function tokens(text, lang) {
+  const src = String(text).replace(/[‘’]/g, "'").replace(/[“”]/g, '"'), out = [];
+  for (const m of src.matchAll(TOK[lang] || TOK.python)) if (m[1] && !(lang === "sql" && m[1] === ";")) {
+    const quoted = /^["'`]/.test(m[1]) && m[1].length > 1;
+    out.push({ t: quoted ? '"' + m[1].slice(1, -1) + '"' : lang === "sql" ? m[1].toUpperCase() : m[1], at: m.index, n: m[1].length });
+  }
+  return out;
+}
+function compareCode(want, got, lang) {
+  const A = tokens(want, lang), B = tokens(got, lang), n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i].t === B[j].t ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const miss = []; let i = 0, j = 0;
+  while (i < n) { if (j < m && A[i].t === B[j].t && L[i][j] === L[i + 1][j + 1] + 1) { i++; j++; } else if (j < m && L[i][j + 1] >= L[i + 1][j]) j++; else miss.push(A[i++]); }
+  return { miss, extra: m - L[0][0] };
+}
+function setupLines(text) {
+  const lines = text.split("\n"), out = []; let k = 0;
+  while (k < lines.length) {
+    let e = k, s = lines[k]; const open = x => (x.replace(/"[^"]*"|'[^']*'|#.*$/gm, "").match(/[([{]/g) || []).length - (x.replace(/"[^"]*"|'[^']*'|#.*$/gm, "").match(/[)\]}]/g) || []).length;
+    while (open(s) > 0 && e + 1 < lines.length) s += "\n" + lines[++e];
+    if (!/^\s*$|^(#|--|import |from |pd\.set_option|globals\(\))|make_\w+\(|^\w+(, \w+)* = (pd\.(DataFrame|Series)\(|np\.(array|random\.default_rng)\(|[[{\d])/.test(s)) break;
+    out.push(s); k = e + 1;
+  }
+  return lines.slice(k).some(x => x.trim()) && out.some(x => x.trim()) ? out.join("\n").trimEnd() + "\n" : "";
+}
+function rewritePanel(text, lang, close) {
+  const pre = setupLines(text), res = h("div", { class: "rew-r", role: "status" });
+  const ta = h("textarea", { class: "rew-t", rows: Math.min(18, text.split("\n").length + 2), spellcheck: "false", autocapitalize: "off", autocomplete: "off", autocorrect: "off", "aria-label": "기억해서 쓰는 코드",
+    oninput: () => { drafts[text] = ta.value; },
+    onkeydown: ev => {   // 줄을 바꾸면 들여쓰기를 이어 준다
+      if (ev.key !== "Enter" || ev.isComposing || ev.shiftKey) return; ev.preventDefault();
+      const at = ta.selectionStart, line = ta.value.slice(0, at).split("\n").pop(), ind = line.match(/^ */)[0] + (lang === "python" && /:\s*$/.test(line) ? "    " : "");
+      ta.setRangeText("\n" + ind, at, ta.selectionEnd, "end"); drafts[text] = ta.value;
+    } });
+  ta.value = drafts[text] != null ? drafts[text] : pre;
+  const check = () => {
+    if (!ta.value.slice(ta.value.startsWith(pre) ? pre.length : 0).trim()) { res.replaceChildren(h("p", null, "아직 쓴 코드가 없어요. 기억나는 줄부터 써 봐요.")); return; }
+    const { miss, extra } = compareCode(text, ta.value, lang), code = h("code"); let at = 0;
+    miss.forEach(x => { code.append(text.slice(at, x.at), h("mark", null, text.slice(x.at, x.at + x.n))); at = x.at + x.n; }); code.append(text.slice(at));
+    res.replaceChildren(...(!miss.length && !extra ? [h("p", null, h("b", null, "그대로 다 썼어요!"), " 이제 코랩에서 실행해 봐요.")]
+      : [h("p", null, h("b", null, miss.length ? "내 코드에 없는 부분을 표시했어요." : "원래 코드는 다 들어 있고, 더 쓴 부분이 있어요."), " 글자가 달라도 결과가 같으면 맞은 거예요. 코랩에서 실행해 비교해 봐요."), ...(miss.length ? [h("pre", null, code)] : [])]));
+  };
+  return h("div", { class: "rew" }, h("p", { class: "rew-h" }, pre ? "준비 줄은 적어 뒀어요. 그 아래를 기억해서 써 봐요." : "기억해서 써 봐요. 막히면 코드 아래 설명만 살짝 봐도 좋아요."), ta,
+    h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: check }, "확인하기"), h("button", { class: "btn quiet", type: "button", onclick: close }, "원래 코드 보기")), res);
+}
+let typOf = null;   // 지금 그리는 본문에서 코드 글 → 't'(직접 치기)·'c'(복사)
+function typMap(body, typ) {
+  const m = new Map(); let i = 0;
+  for (const x of String(body).matchAll(/^```(\S*)[^\n]*\n([\s\S]*?)^```/gm)) if (x[1] !== "walk" && x[1] !== "output") m.set(x[2].replace(/\n$/, ""), typ[i++]);
+  return m;
+}
+function typedMd(body, typ) { typOf = typ ? typMap(body, typ) : null; try { return richMd(body); } finally { typOf = null; } }
+function codeBlock(text, lang) {""")
+sub('''  return h("div", { class: "codewrap" }, h("div", { class: "codebar" }, h("span", null, LANG_LABEL[lang] || lang), copy), h("pre", null, code));''',
+r"""  const ty = typOf && typOf.get(text), pre = h("pre", null, code);
+  if (ty !== "t" && ty !== "c") return h("div", { class: "codewrap" }, h("div", { class: "codebar" }, h("span", null, LANG_LABEL[lang] || lang), copy), pre);
+  const box = h("div", { class: "codewrap" });
+  const back = () => { box.lastChild.replaceWith(pre); copy.hidden = hide.hidden = false; hide.focus({ preventScroll: true }); };
+  const hide = h("button", { class: "copy", type: "button", hidden: ty === "c", onclick: () => { const r = rewritePanel(text, lang, back); pre.replaceWith(r); copy.hidden = hide.hidden = true; r.querySelector("textarea").focus({ preventScroll: true }); } }, "가리고 써 보기");
+  box.append(h("div", { class: "codebar typed" }, h("span", null, LANG_LABEL[lang] || lang), h("span", { class: ty === "t" ? "ty on" : "ty" }, ty === "t" ? "직접 치기" : "복사해도 돼요"), hide, copy), pre);
+  return box;""")
+sub('''  if (tabs.length) box.querySelectorAll("p")''', r"""  if (typOf) box.querySelectorAll("pre > code[class*=language-]:not(.language-output)").forEach(el => {
+    const t = el.textContent.replace(/\n$/, ""); if (/^[tc]$/.test(typOf.get(t) || "")) el.parentElement.replaceWith(codeBlock(t, el.className.match(/language-(\S+)/)[1]));
+  });
+  if (tabs.length) box.querySelectorAll("p")""")
+sub("splitDeep(richMd(B.body), c.id)", "splitDeep(typedMd(B.body, B.typ), c.id)")
+sub('      h("details", { class: "fold deepbox",', r"""      B.ct ? ctSection(c, B.ct) : null,
+      h("details", { class: "fold deepbox",""")
+sub("function bookToc(c) {", r"""// 코딩테스트 연습: 문제와 맞는 결과만 보이고 풀이는 접어 둔다
+function ctSection(c, list) {
+  const done = new Set((state.book.ct || {})[c.id] || []), small = h("small"), count = () => { small.textContent = done.size ? `${done.size}개 풀었어요` : `${list.length}문제 · ${list.reduce((a, x) => a + x.min, 0)}분`; };
+  count();
+  return h("details", { class: "fold ctbox", "data-sec": "코딩테스트 연습", ontoggle: ev => { if (ev.currentTarget.open) typesetMath(); } },
+    h("summary", null, h("b", null, "코딩테스트 연습"), small, h("span", null, "이 글에서 배운 걸로 푸는 시험형 문제예요. 시간을 재고 풀어 봐요")),
+    h("div", { class: "fold-b" }, h("p", { class: "muted" }, "코드를 보지 말고 빈 코랩 칸에서 풀어요.", list.some(x => x.lang === "SQL") ? [" SQL은 이 글의 표를 불러온 다음 ", h("code", null, "import duckdb"), ", ", h("code", null, 'duckdb.sql(\'\'\'SELECT …\'\'\').df()'), "로 실행해요. pandas로 풀어도 좋아요."] : ""),
+      ...list.map((x, k) => {
+        const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(x.a));
+        const card = h("div", { class: "ex" + (done.has(k) ? " done" : "") }, h("div", { class: "ex-head" }, h("b", null, x.lang), h("span", { class: "pill" }, `${x.min}분`)), h("h3", null, x.t), richMd(x.q),
+          h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", "aria-expanded": "false", onclick: ev => { ans.hidden = !ans.hidden; ev.currentTarget.textContent = ans.hidden ? "풀이 보기" : "풀이 접기"; ev.currentTarget.setAttribute("aria-expanded", String(!ans.hidden)); } }, "풀이 보기"),
+            h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: done.has(k), onchange: ev => { if (ev.target.checked) done.add(k); else done.delete(k); state.book.ct = { ...(state.book.ct || {}), [c.id]: [...done].sort((a, b) => a - b) }; card.classList.toggle("done", ev.target.checked); count(); save(); } }), "풀었어요")), ans);
+        return card;
+      })));
+}
+function bookToc(c) {""")
+sub("myans: { ...(s.book.myans || {}) } }", "myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) } }")
+sub(".deepbox { border-bottom:", """.codebar.typed { justify-content: flex-start; flex-wrap: wrap; gap: 6px 8px; padding: 6px 8px 6px 14px; }
+.codebar.typed .copy { min-height: 32px; padding: 2px 10px; font-size: 0.78rem; }
+.ty { margin-right: auto; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.ty.on { color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; }
+.rew { padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.rew > * { min-width: 0; }
+.rew-h, .rew-r p { margin: 0; font-size: 0.92rem; line-height: 1.6; }
+.rew-t { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: 16px; line-height: 1.6; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); resize: vertical; white-space: pre; overflow-x: auto; tab-size: 4; }
+.rew-t:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rew-r:empty { display: none; }
+.rew-r pre { padding: 10px 0 0; }
+.rew-r mark { background: var(--accent-soft); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.ctbox .ex h3 { margin: 0; font-size: 1.08rem; }
+.ctbox .ex + .ex { margin-top: 14px; }
+.ctbox .ex > .md { min-width: 0; }
+.deepbox { border-bottom:""")
 open(f"{R}/site/index.html", "w").write(s)
 print("site/index.html", len(s.encode()))
