@@ -626,13 +626,13 @@ cut(".chap .md > details.deep { border-top", ".intro { display: grid;", """.deep
 """)
 # ── 직접 치기·가리고 써 보기·코딩테스트(v105). 교재 데이터의 typ·ct가 있는 절에만 나온다 ──
 sub('function codeBlock(text, lang) {', r"""// 가리고 써 보기: 맨 앞의 준비 줄(불러오기·예시 표)은 미리 적어 주고, 쓴 글을 원래 코드와 낱말 단위로 견준다
-const drafts = {};
+const drafts = {}, preOf = new Map();
 const TOK = { python: /#[^\n]*|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[\w가-힣]+|[^\s\w가-힣])/g, sql: /--[^\n]*|("[^"\n]*"|'[^'\n]*'|`[^`\n]*`|[\w가-힣]+|[^\s\w가-힣])/g };
 function tokens(text, lang) {
   const src = String(text).replace(/[‘’]/g, "'").replace(/[“”]/g, '"'), out = [];
   for (const m of src.matchAll(TOK[lang] || TOK.python)) if (m[1] && !(lang === "sql" && m[1] === ";")) {
     const quoted = /^["'`]/.test(m[1]) && m[1].length > 1;
-    out.push({ t: quoted ? '"' + m[1].slice(1, -1) + '"' : lang === "sql" ? m[1].toUpperCase() : m[1], at: m.index, n: m[1].length });
+    out.push({ t: quoted ? '"' + m[1].slice(1, -1).replace(/\s+/g, " ") + '"' : m[1] === "'" ? '"' : lang === "sql" ? m[1].toUpperCase() : m[1], at: m.index, n: m[1].length });
   }
   return out;
 }
@@ -644,6 +644,7 @@ function compareCode(want, got, lang) {
   return { miss, extra: m - L[0][0] };
 }
 function setupLines(text) {
+  const fixed = preOf.get(text); if (fixed) return text.split("\n").slice(0, fixed).join("\n") + "\n";
   const lines = text.split("\n"), out = []; let k = 0;
   while (k < lines.length) {
     let e = k, s = lines[k]; const open = x => (x.replace(/"[^"]*"|'[^']*'|#.*$/gm, "").match(/[([{]/g) || []).length - (x.replace(/"[^"]*"|'[^']*'|#.*$/gm, "").match(/[)\]}]/g) || []).length;
@@ -674,12 +675,12 @@ function rewritePanel(text, lang, close) {
     h("div", { class: "row" }, h("button", { class: "btn primary", type: "button", onclick: check }, "확인하기"), h("button", { class: "btn quiet", type: "button", onclick: close }, "원래 코드 보기")), res);
 }
 let typOf = null;   // 지금 그리는 본문에서 코드 글 → 't'(직접 치기)·'c'(복사)
-function typMap(body, typ) {
+function typMap(body, typ, pre) {
   const m = new Map(); let i = 0;
-  for (const x of String(body).matchAll(/^```(\S*)[^\n]*\n([\s\S]*?)^```/gm)) if (x[1] !== "walk" && x[1] !== "output") m.set(x[2].replace(/\n$/, ""), typ[i++]);
+  for (const x of String(body).matchAll(/^```(\S*)[^\n]*\n([\s\S]*?)^```/gm)) if (x[1] !== "walk" && x[1] !== "output") { const t = x[2].replace(/\n$/, ""); if (pre && pre[i]) preOf.set(t, pre[i]); m.set(t, typ[i++]); }
   return m;
 }
-function typedMd(body, typ) { typOf = typ ? typMap(body, typ) : null; try { return richMd(body); } finally { typOf = null; } }
+function typedMd(body, typ, pre) { typOf = typ ? typMap(body, typ, pre) : null; try { return richMd(body); } finally { typOf = null; } }
 function codeBlock(text, lang) {""")
 sub('''  return h("div", { class: "codewrap" }, h("div", { class: "codebar" }, h("span", null, LANG_LABEL[lang] || lang), copy), h("pre", null, code));''',
 r"""  const ty = typOf && typOf.get(text), pre = h("pre", null, code);
@@ -693,7 +694,7 @@ sub('''  if (tabs.length) box.querySelectorAll("p")''', r"""  if (typOf) box.que
     const t = el.textContent.replace(/\n$/, ""); if (/^[tc]$/.test(typOf.get(t) || "")) el.parentElement.replaceWith(codeBlock(t, el.className.match(/language-(\S+)/)[1]));
   });
   if (tabs.length) box.querySelectorAll("p")""")
-sub("splitDeep(richMd(B.body), c.id)", "splitDeep(typedMd(B.body, B.typ), c.id)")
+sub("splitDeep(richMd(B.body), c.id)", "splitDeep(typedMd(B.body, B.typ, B.pre), c.id)")
 sub('      h("details", { class: "fold deepbox",', r"""      B.ct ? ctSection(c, B.ct) : null,
       h("details", { class: "fold deepbox",""")
 sub("function bookToc(c) {", r"""// 코딩테스트 연습: 문제와 맞는 결과만 보이고 풀이는 접어 둔다

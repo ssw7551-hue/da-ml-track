@@ -25,9 +25,10 @@ npm i playwright   # 화면 테스트용
 ## 자주 하는 일
 - **지금 쓰는 전체 빌드(v103부터):** 여러 번 돌려도 결과가 같아.
   ```bash
-  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && python3 code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py
+  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && denv/bin/python code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py
   denv/bin/pip install sqlglot && denv/bin/python code/check_code_pairs.py '^q1-'   # SQL과 파이썬 답을 나란히 출력
   ```
+  '직접 치기'·'가리고 써 보기'·코딩테스트 문제(지금 1·2권)는 `code/v105_type.py`의 `BOOKS`·`COPY`·`PRE`와 `text/ct/q<권>.md`에서 고쳐. 채점은 `denv/bin/python code/check_ct.py`, 화면은 `node test/t_type.js <너비> "" <권>`.
   코드 짝은 `text/code/`에 있어: `sql.md`(붙일 SQL), `py.md`(붙일 파이썬), `fix.md`(고칠 코드), `steps.md`(실습 탭).
 - **교재 설명·모음집 고치기(v85 방식):** `text/`를 고친 뒤 차례로 실행해. 늘 v84 본문(커밋 `1ca231d`)에서 다시 만들어서 여러 번 돌려도 결과가 같아. `site/`를 직접 고치면 다음 실행 때 사라져.
   ```bash
