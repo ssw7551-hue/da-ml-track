@@ -730,5 +730,28 @@ sub(".deepbox { border-bottom:", """.codebar.typed { justify-content: flex-start
 .ctbox .ex + .ex { margin-top: 14px; }
 .ctbox .ex > .md { min-width: 0; }
 .deepbox { border-bottom:""")
+# 교재 글 맨 위의 공부 순서. 접으면 다른 글에서도 접힌 채로 둔다. 코드나 코딩테스트가 없는 글에서는 그 단계를 뺀다
+sub('      B.use || B.easy ? h("div", { class: "intro" },', '      studyHow(B),\n      B.use || B.easy ? h("div", { class: "intro" },')
+sub("function ctSection(c, list) {", r"""function studyHow(B) {
+  const typ = B.typ || "", steps = [["먼저 읽어요", "무엇을 배우는지 보고 본문을 끝까지 읽어요. '심화 보기'는 건너뛰어도 괜찮아요."]];
+  if (typ.includes("t")) steps.push(["보면서 쳐요", "'직접 치기' 코드를 코랩에 그대로 쳐요. 실행하기 전에 결과를 먼저 예상해요." + (typ.includes("c") ? " '복사해도 돼요'는 복사하면 돼요." : "")],
+    ["안 보고 써요", "'가리고 써 보기'를 눌러 기억만으로 다시 써요. 막힌 줄은 본문에서 다시 찾아봐요."]);
+  steps.push(["문제를 풀어요", B.ct ? "연습 문제를 푼 다음, 코딩테스트 문제는 시간을 재고 풀어요. 풀이는 내 답을 쓴 뒤에 열어요." : "연습 문제를 풀어요. 풀이는 내 답을 쓴 뒤에 열어요."]);
+  return h("details", { class: "how", open: state.book.how !== false, ontoggle: ev => { const on = ev.currentTarget.open; if (on !== (state.book.how !== false)) { state.book.how = on; save(); } } },
+    h("summary", null, "이렇게 공부해요"), h("ol", null, ...steps.map(([t, d]) => h("li", null, h("b", null, t), h("span", null, d)))));
+}
+function ctSection(c, list) {""")
+sub("ct: { ...(s.book.ct || {}) } }", "ct: { ...(s.book.ct || {}) }, how: s.book.how !== false }")
+sub(".deepbox { border-bottom:", """.how { background: var(--accent-soft); border-radius: 18px; padding: 8px 22px; margin-bottom: 36px; }
+.how > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; list-style: none; }
+.how > summary::-webkit-details-marker { display: none; }
+.how > summary::after { content: "펼치기"; margin-left: auto; font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+.how[open] > summary::after { content: "접기"; }
+.how ol { list-style: none; counter-reset: s; margin: 4px 0 14px; padding: 0; display: grid; gap: 12px; }
+.how li { counter-increment: s; display: grid; grid-template-columns: 24px 104px minmax(0, 1fr); gap: 2px 10px; line-height: 1.6; word-break: keep-all; }
+.how li::before { content: counter(s); font-weight: 700; color: var(--accent); }
+.how li span { color: var(--fg-2); }
+@media (max-width: 640px) { .how { padding: 6px 16px; margin-bottom: 28px; } .how li { grid-template-columns: 20px minmax(0, 1fr); } .how li span { grid-column: 2; } }
+.deepbox { border-bottom:""")
 open(f"{R}/site/index.html", "w").write(s)
 print("site/index.html", len(s.encode()))

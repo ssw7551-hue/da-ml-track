@@ -16,9 +16,6 @@ COPY = {"q1-kdata": "all", "q1-bigdata": "all", "q1-olist": [0], "q1-model": [0,
 PRE = {"q2-sampling": {0: 4, 1: 7}, "q2-bootstrap": {0: 3, 5: 7, 6: 4}, "q2-ttest": {2: 5}, "q2-nonpar": {5: 3, 7: 4}, "q2-power": {1: 8}, "q2-multi": {1: 11}, "q2-ab": {1: 9}, "q2-cuped": {0: 4, 3: 5},
        "q2-bayes": {4: 9}, "q2-ratio": {0: 7, 3: 4}, "q2-seq": {0: 3}}
 PREP = re.compile(r'^(ab\["spend"\] = |cq = cq\[cq\.days >= 0\]|ok = txns\[\(txns\.txn_type == "승인"\) & ~txns\.txn_id\.isin\(txns\.orig_txn_id\)\] )')
-HOW = """> **코드는 이렇게 연습해요.** '직접 치기'가 붙은 코드는 보면서 한 번 치고, 결과를 먼저 예상한 다음 실행해요. 그다음 **가리고 써 보기**를 눌러 안 보고 다시 써 봐요. '복사해도 돼요'가 붙은 건 준비나 그림 코드라 그대로 복사해요.
-
-"""
 def table(code):                                                      # 파이썬 풀이를 돌려 결과 표를 얻는다
     b = io.StringIO()
     with contextlib.redirect_stdout(b): exec(code, dict(NS))
@@ -45,7 +42,6 @@ if __name__ == "__main__":
             assert all(s[i] == "t" for i in pre), (k, pre); v["typ"] = s; v.pop("ct", None)
             if pre: v["pre"] = {str(i): x for i, x in sorted(pre.items())}
             n = {x: n[x] + s.count(x) for x in n}
-        if Q == 1: b = B["q1-frame"]["body"]; i = b.index("```sql"); i = b.rindex("\n\n", 0, i) + 2; B["q1-frame"]["body"] = b[:i] + HOW + b[i:]
         for head, text in re.findall(r"^@@ ([^\n]+)\n(.*?)(?=^@@ |\Z)", open(f"{ROOT}/text/ct/q{Q}.md", encoding="utf-8").read(), re.S | re.M):
             sec, title, lang, mins = [x.strip() for x in head.split("|")]; q, a = [x.strip() for x in text.split("\n---\n")]
             if lang == "SQL": q += "\n\n**이 결과가 나오면 맞아요.**\n\n```output\n" + table(re.search(r"```python alt\n(.*?)```", a, re.S)[1]) + "\n```"

@@ -474,6 +474,16 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .ctbox .ex h3 { margin: 0; font-size: 1.08rem; }
 .ctbox .ex + .ex { margin-top: 14px; }
 .ctbox .ex > .md { min-width: 0; }
+.how { background: var(--accent-soft); border-radius: 18px; padding: 8px 22px; margin-bottom: 36px; }
+.how > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; list-style: none; }
+.how > summary::-webkit-details-marker { display: none; }
+.how > summary::after { content: "펼치기"; margin-left: auto; font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+.how[open] > summary::after { content: "접기"; }
+.how ol { list-style: none; counter-reset: s; margin: 4px 0 14px; padding: 0; display: grid; gap: 12px; }
+.how li { counter-increment: s; display: grid; grid-template-columns: 24px 104px minmax(0, 1fr); gap: 2px 10px; line-height: 1.6; word-break: keep-all; }
+.how li::before { content: counter(s); font-weight: 700; color: var(--accent); }
+.how li span { color: var(--fg-2); }
+@media (max-width: 640px) { .how { padding: 6px 16px; margin-bottom: 28px; } .how li { grid-template-columns: 20px minmax(0, 1fr); } .how li span { grid-column: 2; } }
 .deepbox { border-bottom: 1px solid var(--line); }
 .deepbox .md + .md { border-top: 1px solid var(--line); padding-top: 28px; }
 .exmore { margin-top: 14px; }
@@ -1015,7 +1025,7 @@ function normalize(s) {
     logs: Array.isArray(s.logs) ? s.logs.slice(0, 200) : [],
     notion: s.notion && typeof s.notion === "object" ? { rootUrl: s.notion.rootUrl || null, dsId: s.notion.dsId || null, dbUrl: s.notion.dbUrl || null, v: s.notion.v || 1, pages: { ...(s.notion.pages || {}) } } : null,
     book: s.book && typeof s.book === "object"
-      ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) } }
+      ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) }, how: s.book.how !== false }
       : { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false },
     exam: (e => ({ read: { ...(e.read || {}) }, ex: JSON.parse(JSON.stringify(e.ex || {})), ans: { ...(e.ans || {}) }, rub: JSON.parse(JSON.stringify(e.rub || {})), last: typeof e.last === "string" ? e.last : null }))(s.exam && typeof s.exam === "object" ? s.exam : {}),
     proj: s.proj && typeof s.proj === "object" ? JSON.parse(JSON.stringify(s.proj)) : {},
@@ -1563,7 +1573,7 @@ window.addEventListener("unhandledrejection", e => showFatal((e.reason && (e.rea
 })();
 
 /* ───────── 대시보드 ───────── */
-const MINS = {"q1-frame":9,"q1-kdata":14,"q1-olist":8,"q1-model":9,"q1-git":4,"q1-select":8,"q1-agg":12,"q1-join":8,"q1-pandas":9,"q1-quality":8,"q1-cte":7,"q1-center":11,"q1-spread":10,"q1-dist":11,"q1-outlier":12,"q1-corr":13,"q1-bq":6,"q1-privacy":6,"q1-event":10,"q1-window":11,"q1-bias":10,"q1-metric":7,"q1-unit":6,"q1-funnel":13,"q1-cohort":14,"q1-simpson":11,"q1-bigdata":11,"q1-askdrill":8,"q1-pffirst":10,"q2-prob":9,"q2-sampling":8,"q2-ci":11,"q2-bootstrap":6,"q2-test":8,"q2-ttest":11,"q2-chisq":10,"q2-nonpar":7,"q2-power":10,"q2-multi":10,"q2-ab":11,"q2-srm":7,"q2-cuped":7,"q2-bayes":7,"q2-ratio":8,"q2-seq":6,"q2-sqldrill":10,"q3-linreg":17,"q3-diag":11,"q3-interact":10,"q3-collinear":11,"q3-biasvar":9,"q3-logit":13,"q3-poisson":11,"q3-classeval":12,"q3-modelcmp":8,"q3-cv":10,"q3-aic":9,"q3-leak":11,"q3-regul":10,"q3-tree":11,"q3-mlflow":9,"q3-feature":8,"q3-imbal":9,"q3-explain":12,"q3-predint":10,"q3-influence":12,"q3-transform":10,"q3-ftest":9,"q3-wls":10,"q4-causal":9,"q4-did":12,"q4-psm":12,"q4-rdd":10,"q4-synth":8,"q4-uplift":11,"q4-survey":7,"q3-ts":11,"q3-surv":12,"q3-anom":10,"q4-rfm":6,"q4-cluster":11,"q4-report":5,"q4-text":5,"q4-qual":5,"q4-ltv":9,"q4-attr":6,"q4-case":6,"q4-llm":5,"q4-spark":5,"q4-dbt":5,"q4-intake":6,"q4-tsml":9,"q4-pubdata":7,"q4-apiportal":8,"q4-apikosis":6,"q4-apidatalab":6,"q4-apisteam":8,"q4-pfpolicy":11,"q4-pfinterest":6,"q4-pfpipe":6,"q4-scenario":3,"q4-story":6,"q4-score":16,"q4-discrim":13,"q4-vintage":14,"q4-scoremon":12,"q4-arima":14,"q4-panel":13,"q4-realloan":14,"q4-realmacro":12,"q4-realpanel":13,"q4-readcap":14,"q4-ifrs9":13,"q4-supervise":12,"q4-tsfm":8,"q5-py":7,"q5-numpy":6,"q5-linalg":6,"q5-lsq":7,"q5-eig":7,"q5-grad":7,"q5-gd":7,"q5-mle":7,"q5-info":6,"q5-test":6,"q6-scratch":9,"q6-sklearn":9,"q6-knn":8,"q6-svm":9,"q6-boost":11,"q6-tune":11,"q6-pca":11,"q6-gmm":9,"q6-calib":13,"q6-error":10,"q6-recsys":12,"q6-compete":10,"q6-aidata":15,"q6-choose":28,"q6-choosecase":17,"q6-choosedrill":7,"q6-gbdt3":9,"q6-ebm":8,"q6-conformal":7,"q6-anomaly":8,"q6-cluster2":7,"q7-micro":11,"q7-tensor":9,"q7-mlp":14,"q7-optim":13,"q7-reg":12,"q7-cnn":13,"q7-transfer":10,"q7-embed":10,"q7-rnn":10,"q7-attn":10,"q7-transformer":9,"q7-tabular":10,"q7-tsdl":11,"q7-finxai":20,"q7-ssl":7,"q7-lora":7,"q8-track":7,"q8-bigml":7,"q8-mixed":12,"q8-bayes":12,"q8-dml":10,"q8-serve":6,"q8-docker":4,"q8-monitor":13,"q8-pipeline":5,"q8-llm":6,"q8-rag":6,"q8-llmeval":10,"q8-agent":14,"q8-risk":11,"q8-interview":6};
+const MINS = {"q1-frame":8,"q1-kdata":14,"q1-olist":8,"q1-model":9,"q1-git":4,"q1-select":8,"q1-agg":12,"q1-join":8,"q1-pandas":9,"q1-quality":8,"q1-cte":7,"q1-center":11,"q1-spread":10,"q1-dist":11,"q1-outlier":12,"q1-corr":13,"q1-bq":6,"q1-privacy":6,"q1-event":10,"q1-window":11,"q1-bias":10,"q1-metric":7,"q1-unit":6,"q1-funnel":13,"q1-cohort":14,"q1-simpson":11,"q1-bigdata":11,"q1-askdrill":8,"q1-pffirst":10,"q2-prob":9,"q2-sampling":8,"q2-ci":11,"q2-bootstrap":6,"q2-test":8,"q2-ttest":11,"q2-chisq":10,"q2-nonpar":7,"q2-power":10,"q2-multi":10,"q2-ab":11,"q2-srm":7,"q2-cuped":7,"q2-bayes":7,"q2-ratio":8,"q2-seq":6,"q2-sqldrill":10,"q3-linreg":17,"q3-diag":11,"q3-interact":10,"q3-collinear":11,"q3-biasvar":9,"q3-logit":13,"q3-poisson":11,"q3-classeval":12,"q3-modelcmp":8,"q3-cv":10,"q3-aic":9,"q3-leak":11,"q3-regul":10,"q3-tree":11,"q3-mlflow":9,"q3-feature":8,"q3-imbal":9,"q3-explain":12,"q3-predint":10,"q3-influence":12,"q3-transform":10,"q3-ftest":9,"q3-wls":10,"q4-causal":9,"q4-did":12,"q4-psm":12,"q4-rdd":10,"q4-synth":8,"q4-uplift":11,"q4-survey":7,"q3-ts":11,"q3-surv":12,"q3-anom":10,"q4-rfm":6,"q4-cluster":11,"q4-report":5,"q4-text":5,"q4-qual":5,"q4-ltv":9,"q4-attr":6,"q4-case":6,"q4-llm":5,"q4-spark":5,"q4-dbt":5,"q4-intake":6,"q4-tsml":9,"q4-pubdata":7,"q4-apiportal":8,"q4-apikosis":6,"q4-apidatalab":6,"q4-apisteam":8,"q4-pfpolicy":11,"q4-pfinterest":6,"q4-pfpipe":6,"q4-scenario":3,"q4-story":6,"q4-score":16,"q4-discrim":13,"q4-vintage":14,"q4-scoremon":12,"q4-arima":14,"q4-panel":13,"q4-realloan":14,"q4-realmacro":12,"q4-realpanel":13,"q4-readcap":14,"q4-ifrs9":13,"q4-supervise":12,"q4-tsfm":8,"q5-py":7,"q5-numpy":6,"q5-linalg":6,"q5-lsq":7,"q5-eig":7,"q5-grad":7,"q5-gd":7,"q5-mle":7,"q5-info":6,"q5-test":6,"q6-scratch":9,"q6-sklearn":9,"q6-knn":8,"q6-svm":9,"q6-boost":11,"q6-tune":11,"q6-pca":11,"q6-gmm":9,"q6-calib":13,"q6-error":10,"q6-recsys":12,"q6-compete":10,"q6-aidata":15,"q6-choose":28,"q6-choosecase":17,"q6-choosedrill":7,"q6-gbdt3":9,"q6-ebm":8,"q6-conformal":7,"q6-anomaly":8,"q6-cluster2":7,"q7-micro":11,"q7-tensor":9,"q7-mlp":14,"q7-optim":13,"q7-reg":12,"q7-cnn":13,"q7-transfer":10,"q7-embed":10,"q7-rnn":10,"q7-attn":10,"q7-transformer":9,"q7-tabular":10,"q7-tsdl":11,"q7-finxai":20,"q7-ssl":7,"q7-lora":7,"q8-track":7,"q8-bigml":7,"q8-mixed":12,"q8-bayes":12,"q8-dml":10,"q8-serve":6,"q8-docker":4,"q8-monitor":13,"q8-pipeline":5,"q8-llm":6,"q8-rag":6,"q8-llmeval":10,"q8-agent":14,"q8-risk":11,"q8-interview":6};
 // 권마다 그 권에서 다루는 그림 하나: 분포, 두 집단, 회귀, 이중차분, 경사하강, 나무, 합성곱, 관리도
 const COVERS = [["#f6ecee", "#8a2433", "#8a2433"], ["#8a2433", "#ffffff", "#ffd3da"], ["#e6eeec", "#1c4a45", "#b83246"], ["#241a1d", "#ffffff", "#ff8fa0"], ["#ebe7f4", "#43336f", "#b83246"], ["#f7e9df", "#6a3413", "#a3263a"], ["#1d3150", "#ffffff", "#ffb3bf"], ["#e4edf6", "#21385c", "#b83246"]];
 // 얇은 선으로 그린 도판. 흐린 눈금과 넓은 면은 배경, 굵은 선 하나만 그 권의 주제
@@ -2224,6 +2234,14 @@ function spy() {
 }
 window.addEventListener("scroll", () => { if (!spyWait) { spyWait = true; requestAnimationFrame(spy); } }, { passive: true });
 // 코딩테스트 연습: 문제와 맞는 결과만 보이고 풀이는 접어 둔다
+function studyHow(B) {
+  const typ = B.typ || "", steps = [["먼저 읽어요", "무엇을 배우는지 보고 본문을 끝까지 읽어요. '심화 보기'는 건너뛰어도 괜찮아요."]];
+  if (typ.includes("t")) steps.push(["보면서 쳐요", "'직접 치기' 코드를 코랩에 그대로 쳐요. 실행하기 전에 결과를 먼저 예상해요." + (typ.includes("c") ? " '복사해도 돼요'는 복사하면 돼요." : "")],
+    ["안 보고 써요", "'가리고 써 보기'를 눌러 기억만으로 다시 써요. 막힌 줄은 본문에서 다시 찾아봐요."]);
+  steps.push(["문제를 풀어요", B.ct ? "연습 문제를 푼 다음, 코딩테스트 문제는 시간을 재고 풀어요. 풀이는 내 답을 쓴 뒤에 열어요." : "연습 문제를 풀어요. 풀이는 내 답을 쓴 뒤에 열어요."]);
+  return h("details", { class: "how", open: state.book.how !== false, ontoggle: ev => { const on = ev.currentTarget.open; if (on !== (state.book.how !== false)) { state.book.how = on; save(); } } },
+    h("summary", null, "이렇게 공부해요"), h("ol", null, ...steps.map(([t, d]) => h("li", null, h("b", null, t), h("span", null, d)))));
+}
 function ctSection(c, list) {
   const done = new Set((state.book.ct || {})[c.id] || []), small = h("small"), count = () => { small.textContent = done.size ? `${done.size}개 풀었어요` : `${list.length}문제 · ${list.reduce((a, x) => a + x.min, 0)}분`; };
   count();
@@ -2298,6 +2316,7 @@ function viewBook() {
       return h("section", { class: "bsec exs", "data-sec": "연습 문제" }, h("h2", null, "연습 문제", exDone.size ? h("small", null, `${exDone.size}개 풀었어요`) : null), ...(all ? cards : cards.slice(0, 3)), more);
     };
     body = [
+      studyHow(B),
       B.use || B.easy ? h("div", { class: "intro" },
         B.use ? h("section", null, h("h2", null, "이럴 때 써요"), h("ul", null, ...B.use.map(x => h("li", null, lineMd(x))))) : null,
         B.easy ? h("section", { class: "easybox" }, h("h2", null, "쉽게 말하면"), h("p", null, lineMd(B.easy))) : null) : null,
