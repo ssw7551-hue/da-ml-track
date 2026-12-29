@@ -507,10 +507,8 @@ assert len(set(MUST60)) == 60 and all(k in mins for k in MUST60)
 cut("const MUST = new Set([", "\n", "const MUST = new Set(" + json.dumps(MUST60 + [f"q{i}-gate" for i in range(1, 9)]) + ");")
 
 # 읽는 시간: 심화로 옮긴 부분과 연습 문제를 뺀 글자 수로 어림한다(글 1분 500자, 코드·결과 1분 1,500자)
-KEEP_TABS = ["q2-sqldrill", "q4-dbt"]
 def read_min(k, v):
     b = "".join(p for p in re.split(r"(?m)^(?=### )", v["body"]) if not p.startswith("### 더 깊이"))
-    if k not in KEEP_TABS: b = re.sub(r"(?ms)^```\w+ alt\n.*?^```", "", b)
     blocks = re.findall(r"(?ms)^```([^\n]*)\n(.*?)^```", b); code = sum(len(c) for l, c in blocks if l != "walk"); walk = sum(len(c) for l, c in blocks if l == "walk")
     text = re.sub(r"(?ms)^```.*?^```", "", b) + (v.get("practice") or "") + (v.get("pitfalls") or "") + (v.get("easy") or "") + "".join(v.get("use") or [])
     return max(3, round((len(text) + walk) / 500 + code / 1500))
@@ -519,28 +517,37 @@ cut("const MINS = ", "\n", "const MINS = " + json.dumps(rmins, separators=(",", 
 
 cut("const easyOn = ", "function flowChip", "")
 s = s.replace("두 번째 바퀴", "선택")
-cut("function easyFold(box) {", "function flowMap() {", r"""// 본문에서 '더 깊이'와 같은 일을 하는 다른 코드를 빼서 글 끝 '심화 보기'로 옮긴다. 내용은 그대로다
-const KEEP_TABS = new Set(@@KEEP@@);
+cut("function easyFold(box) {", "function flowMap() {", r"""// 본문에서 '더 깊이'를 빼서 글 끝 '심화 보기'로 옮긴다. 내용은 그대로다
 function splitDeep(box, id) {
   for (const o of box.querySelectorAll("ol")) if ([...o.children].every(l => /^\s*[①-⑨]/.test(l.textContent))) o.classList.add("circ");   // 번호가 두 번 나오지 않게
-  const deep = h("div", { class: "md" }), alts = []; let on = false, title = "", nd = 0;
+  const deep = h("div", { class: "md" }); let on = false, nd = 0;
   for (const el of [...box.children]) {
     if (/^H[1-3]$/.test(el.tagName)) {
       const t = el.textContent.trim(); on = el.tagName === "H3" && /^더 깊이/.test(t);
-      if (on) { nd++; el.textContent = t.replace(/^더 깊이\s*[:：]?\s*/, ""); } else title = t;
+      if (on) { nd++; el.textContent = t.replace(/^더 깊이\s*[:：]?\s*/, ""); }
     }
     if (on) deep.append(el);
-    else if (el.classList.contains("ctabs") && !KEEP_TABS.has(id)) {
-      const [, a, b] = el.children; a.hidden = b.hidden = false; [a, b].forEach(p => p.removeAttribute("role"));
-      el.replaceWith(a); alts.push([title, el._langs[1], b]);
-    }
   }
-  if (alts.length) deep.append(h("h3", null, "다른 방법으로 쓴 코드"), h("p", null, "본문과 같은 일을 다른 언어로 해 본 코드예요. 하나만 알아도 충분해요."), ...alts.flatMap(([t, l, el]) => [h("h4", null, `${t} · ${l}`), el]));
-  return { main: box, deep, nd, na: alts.length };
+  return { main: box, deep, nd };
 }
 
-""".replace("@@KEEP@@", json.dumps(KEEP_TABS)))
-sub('  const wrap = h("div", { class: "ctabs" });\n', '  const wrap = h("div", { class: "ctabs" }); wrap._langs = items.map(it => LANG_LABEL[it.lang] || it.lang);\n')
+""")
+# 실습 탭의 SQL 단계에도 파이썬 짝을 붙인다(v103, 글은 text/code/steps.md)
+for head, code in re.findall(r"^@@ \S+ \| ([^\n]+)\n(.*?)(?=^@@ |\Z)", open(f"{R}/text/code/steps.md", encoding="utf-8").read(), re.S | re.M):
+    a = f'{{"code": "{head}'; assert s.count(a) == 1, (s.count(a), a)
+    i = s.index(a); st, n = json.JSONDecoder().raw_decode(s[i:]); st.pop("solo", None); assert "alt" not in st
+    s = s[:i] + json.dumps({**st, "alt": {"lang": "python", "code": code.strip()}}, ensure_ascii=False).replace("</", "<\\/") + s[i + n:]
+# 두 언어를 숨기지 않고 위아래로 함께 보여 준다(v103)
+cut("let codePref = (() =>", "function codeTabs", "// SQL과 Python으로 같은 일을 하는 코드를 위아래로 함께 보여 준다. 숨기거나 고르는 버튼은 없다\n")
+fn("codeTabs", """function codeTabs(a, b) {
+  return h("div", { class: "cpair", role: "group", "aria-label": "같은 일을 하는 두 언어의 코드" }, codeBlock(a.code, a.lang), codeBlock(b.code, b.lang));
+}""")
+cut(".ctabs { display: flex;", ".csolo { display", """.cpair { min-width: 0; }
+.cpair > .codewrap + .codewrap { margin-top: 8px; }
+.cpair > .codewrap .codebar > span:first-child { font-size: 0.8rem; color: var(--accent); }
+""")
+s = s.replace(".ctabs", ".cpair")
+sub(r"```(\w+)\n((?:(?!```)[\s\S])*)```[ \t]*\n```(\w+) alt\n", r"```(\w+)(?: skip)?\n((?:(?!```)[\s\S])*)```[ \t]*\n```(\w+) alt(?: skip)?\n")
 sub("교재와 로드맵에서 '필수만 보기'를 켜면 나머지는 숨겨져요(이미 시작한 개념은 그대로 보여요).", "나머지 글은 교재 목차와 로드맵의 '선택 글'에 접혀 있어요.")
 sub("'심화' 표시는 선택 과목이라 진도 계산에 들어가지 않아요. 핵심을 먼저 끝내고 관심 있는 것만 골라 들으세요.", "'선택 글'은 진도 계산에 들어가지 않아요. 필수를 먼저 끝내고 관심 있는 것만 골라 읽으세요.")
 
@@ -549,7 +556,7 @@ sub("      easyFold(richMd(B.body)),", "      parts.main,")
 sub("    const exDone = new Set(state.book.ex[c.id] || []);\n", "    const parts = splitDeep(richMd(B.body), c.id), exDone = new Set(state.book.ex[c.id] || []);\n")
 cut('      B.exercises && B.exercises.length ? h("details", { class: "fold exs"', '    ];\n  }\n', r"""      B.exercises && B.exercises.length ? exSection() : null,
       h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } },
-        h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, [parts.nd ? `더 깊이 ${parts.nd}개` : "", parts.na ? `다른 방법 코드 ${parts.na}개` : "", "참고 자료"].filter(Boolean).join(" · ") + ". 처음엔 건너뛰어도 괜찮아요")),
+        h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, [parts.nd ? `더 깊이 ${parts.nd}개` : "", "참고 자료"].filter(Boolean).join(" · ") + ". 처음엔 건너뛰어도 괜찮아요")),
         h("div", { class: "fold-b" }, parts.deep.firstChild ? parts.deep : null, h("div", { class: "md" }, h("h3", null, "참고 자료"),
           h("ul", null, h("li", null, c.ref), ...(B.more || []).map(m => h("li", null, m.url ? h("a", { href: m.url, target: "_blank", rel: "noopener noreferrer" }, m.label + " ↗") : m.label)))))),
 """)
