@@ -72,14 +72,17 @@ cut("/* ── 대시보드 ── */", ".tile {", """/* ── 홈 ── */
 .feat { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); width: 100%; min-height: 440px; border: 0; border-radius: 28px; overflow: hidden; padding: 0; text-align: left; cursor: pointer; background: var(--c-bg); color: var(--c-ink); }
 .feat-t { padding: clamp(28px, 4.4vw, 60px); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; min-width: 0; }
 .feat .k { font-weight: 600; font-size: 1rem; }
-.feat h1 { font-size: clamp(1.9rem, 3.8vw, 3rem); font-weight: 800; line-height: 1.25; letter-spacing: -0.03em; word-break: keep-all; }
+.feat h2 { font-size: clamp(1.9rem, 3.8vw, 3rem); font-weight: 800; line-height: 1.25; letter-spacing: -0.03em; word-break: keep-all; }
 .feat p { font-size: 1.12rem; line-height: 1.65; max-width: 34ch; word-break: keep-all; }
 .feat .go { margin-top: auto; background: var(--c-ink); color: var(--c-bg); font-weight: 700; border-radius: 14px; padding: 13px 24px; }
 .feat svg, .vol-c svg { display: block; width: 100%; height: 100%; }
 .feat:hover .go { opacity: 0.88; }
 .hsec { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px 60px; padding-top: 48px; }
+.hsec.top { padding-top: 0; }
+.vol-c { word-break: keep-all; }
+.hsec.top + * { margin-top: 56px; }
 .hsec.one { grid-template-columns: minmax(0, 1fr); }
-.hsec h2 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em; }
+.hsec h1, .hsec h2 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em; }
 .hsec-h p { color: var(--muted); font-size: 1.08rem; margin-top: 8px; word-break: keep-all; }
 .hlist { display: grid; }
 .hitem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; border: 0; border-top: 1px solid var(--line); background: none; padding: 24px 0; text-align: left; cursor: pointer; }
@@ -363,14 +366,14 @@ function viewHome() {
   const item = (c, on) => h("button", { class: "hitem", onclick: on }, h("b", null, c.title), h("span", null, c.gist), h("small", null, `${volOf(c) + 1}권 · ${MINS[c.id] || 10}분`));
   const feat = cur ? h("button", { class: "feat", style: coverVars(volOf(cur)), onclick: () => openBook(cur.id) },
       h("div", { class: "feat-t" }, h("span", { class: "k" }, `${state.book.last ? "이어서 읽기" : "여기서 시작해요"} · ${volOf(cur) + 1}권 ${secNo(cur)}`),
-        h("h1", null, cur.title), h("p", null, cur.gist), h("span", { class: "go" }, `${MINS[cur.id] || 10}분 읽기`)), coverArt(volOf(cur)))
+        h("h2", null, cur.title), h("p", null, cur.gist), h("span", { class: "go" }, `${MINS[cur.id] || 10}분 읽기`)), coverArt(volOf(cur)))
     : h("div", { class: "page-head" }, h("h1", null, "필수 절을 모두 읽었어요"), h("p", null, "이제 프로젝트와 복습으로 다져요."));
-  return [feat,
-    list.length > 1 ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "다음에 읽을 글"), h("p", null, "순서대로 읽으면 돼요")), h("div", { class: "hlist" }, ...list.slice(1, 4).map(c => item(c, () => openBook(c.id))))) : null,
-    due.length ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, `오늘 복습 ${due.length}개`), h("p", null, "잊기 전에 한 번 더 떠올려요")), h("div", { class: "hlist" }, ...due.slice(0, 3).map(({ c }) => item(c, () => go("review"))))) : null,
-    h("section", { class: "hsec one" }, h("div", { class: "hsec-h" }, h("h2", null, "여덟 권으로 배워요"), h("p", null, "1~4권은 데이터 분석가, 5~8권은 데이터 사이언티스트 과정이에요")),
+  return [h("section", { class: "hsec one top" }, h("div", { class: "hsec-h" }, h("h1", null, "여덟 권으로 배워요"), h("p", null, "1~4권은 데이터 분석가, 5~8권은 데이터 사이언티스트 과정이에요")),
       h("div", { class: "shelf" }, ...QUARTERS.map((q, i) => { const secs = BOOK_SECS.filter(c => c.q === q.id), n = secs.filter(c => state.book.read[c.id]).length;
-        return h("button", { class: "vol-c", style: coverVars(i), onclick: () => jumpVol(q.id) }, h("i", null, coverArt(i)), h("b", null, `${i + 1}권. ${BOOK_LINES[i][1]}`), h("span", null, BOOK_LINES[i][2]), h("small", null, n ? `${secs.length}개 글 중 ${n}개 읽음` : `${secs.length}개 글`)); })))];
+        return h("button", { class: "vol-c", style: coverVars(i), onclick: () => jumpVol(q.id) }, h("i", null, coverArt(i)), h("b", null, `${i + 1}권. ${BOOK_LINES[i][1]}`), h("span", null, BOOK_LINES[i][2]), h("small", null, n ? `${secs.length}개 글 중 ${n}개 읽음` : `${secs.length}개 글`)); }))),
+    feat,
+    list.length > 1 ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "다음에 읽을 글"), h("p", null, "순서대로 읽으면 돼요")), h("div", { class: "hlist" }, ...list.slice(1, 4).map(c => item(c, () => openBook(c.id))))) : null,
+    due.length ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, `오늘 복습 ${due.length}개`), h("p", null, "잊기 전에 한 번 더 떠올려요")), h("div", { class: "hlist" }, ...due.slice(0, 3).map(({ c }) => item(c, () => go("review"))))) : null];
 }
 
 ''')
