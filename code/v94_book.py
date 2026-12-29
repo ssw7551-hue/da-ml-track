@@ -6,6 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); BASE = "4144
 PART = {"code": r"^```.*?^```", "math": r"\$\$.*?\$\$", "table": r"^\|.*(?:\n\|.*)+"}
 NEW_NUM = {"q1-agg": {"197816": "실행 결과 표의 197816.0"}, "q1-center": {"2.9": "20만 원 넘는 승인 비율(figs_v94.center)", "20": "그림 축 20만 원", "2": "거리 2배", "4": "벌 4배", "150": "100×1.5", "75": "100×0.75", "100": "예시 시작값", "10000": "코드의 10_000"},
     "q2-chisq": {"0.000066": "6.6e-05", "217": "기대빈도 216.67"}, "q2-prob": {"18": "0.1823"}, "q3-imbal": {"6": "136×0.044", "22": "22.3%", "50": "0.5"}, "q3-ts": {"4": "4주"},
+    "q6-error": {"84.4": "0.844"}, "q7-mlp": {"99.8": "0.998", "52.2": "0.522"},
     "q2-test": {"2.8": "0.0284", "5.7": "0.0569", "50": "공정한 동전의 기댓값"}}
 SWAP = [  # 그림을 다시 그려서 바뀐 말
     ("# 그림 만들기(교재 그림과 같은 코드)", "# 같은 내용을 간단히 그리는 코드(교재 그림은 모양만 더 다듬었어요)", {"q1-kcard-monthly.png", "q1-dist-1.png", "q1-kcard-cohort.png"}),
@@ -29,10 +30,10 @@ def build(sec, old, src):
     new["body"] = body if old["body"].endswith("\n") else body.rstrip("\n")
     for k, v in zip(more[::2], more[1::2]): new[k] = [x[2:] for x in v.strip().splitlines()] if k == "goals" else v.strip()
     allold = json.dumps([old[k] for k in ("body", "practice", "pitfalls", "goals", "easy")], ensure_ascii=False)
-    extra = nums(top + "".join(more[1::2])) - nums(allold) - set(NEW_NUM.get(sec, {})); assert not extra, (sec, "원본에 없는 숫자", extra)
+    extra = nums(re.sub(r"(?m)^\d+\. ", "", top + "".join(more[1::2]))) - nums(allold) - set(NEW_NUM.get(sec, {})); assert not extra, (sec, "원본에 없는 숫자", extra)
     lost = nums(re.sub(PART["code"], "", old["body"], flags=re.S | re.M)) - nums(new["body"]); print(sec, "빠진 숫자", lost or "없음")
-    if has and sec not in SAME_ORDER:  # 3권부터는 조각 순서를 바꾸거나 '더 깊이'로 옮길 수 있어서, 빠짐없이 한 번씩 있는지 본다
-        assert new["body"].count(deep) == 1, sec; Q = split(new["body"].replace(deep, "")); assert all(sorted(Q[k]) == sorted(P[k]) for k in P), sec
+    if sec not in SAME_ORDER:  # 3권부터는 조각 순서를 바꾸거나 '더 깊이'로 옮길 수 있어서, 빠짐없이 한 번씩 있는지 본다
+        assert not has or new["body"].count(deep) == 1, sec; Q = split(new["body"].replace(deep, "") if has else new["body"]); assert all(sorted(Q[k]) == sorted(P[k]) for k in P), sec
     else: assert split(cut(new["body"])[0] if has else new["body"]) == P, sec; assert not has or cut(new["body"])[1] == deep, sec
     assert IMG(old["body"]) <= IMG(new["body"]), (sec, "빠진 그림"); assert new["body"].count("<mark>") == 1, (sec, "핵심 한 줄"); return new
 for q in range(1, 9):
