@@ -89,7 +89,7 @@ cut("/* ── 대시보드 ── */", ".tile {", """/* ── 홈 ── */
 .hitem span { color: var(--fg-2); font-size: 1.02rem; line-height: 1.6; word-break: keep-all; }
 .hitem small { grid-row: 1; grid-column: 2; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
 .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 22px; }
-.vol-c { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; display: grid; gap: 5px; align-content: start; min-width: 0; }
+.vol-c { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; display: grid; gap: 5px; align-content: start; min-width: 0; word-break: keep-all; }
 .vol-c i { display: block; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: var(--c-bg); margin-bottom: 10px; }
 .vol-c b { font-size: 1.13rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; }
 mark { background: linear-gradient(transparent 58%, #f9d5da 58%); color: inherit; font-weight: 700; padding: 0 1px; }
