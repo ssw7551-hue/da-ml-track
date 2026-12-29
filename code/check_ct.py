@@ -2,7 +2,7 @@
 import ast, contextlib, io, json, numbers, re, sys
 sys.path.insert(0, __file__.rsplit("/", 1)[0]); import duckdb, v105_type as v
 NS = v.load(); con = duckdb.connect(); bad = 0
-for k in ("customers", "cards", "merchants", "txns", "billing", "complaints", "events"): con.register(k, NS[k])
+for k in ("customers", "cards", "merchants", "txns", "billing", "complaints", "events", "guarantee"): con.register(k, NS[k])
 for sec, s in [x for q in v.BOOKS for x in json.load(open(f"{v.ROOT}/site/book/q{q}.json", encoding="utf-8")).items()]:
     for x in s.get("ct", []):
         ns = dict(NS); py = re.search(r"```python(?: alt)?\n(.*?)```", x["a"], re.S)[1]

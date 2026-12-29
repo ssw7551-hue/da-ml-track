@@ -19,10 +19,10 @@ const CT = Object.keys(B).find(k => B[k].ct); const MAP = [[/dompurify/, L+'/dom
         w.querySelector('.rew .btn.quiet').click(); if (w.querySelector('pre code').textContent !== code) o.bad.push(['back']); }
       document.querySelectorAll('.ctbox .ex button').forEach(x => x.click()); o.over = document.scrollingElement.scrollWidth - innerWidth; return o; });
     const t = B[id].typ; T += r.on; pre += r.pre; if (r.on !== (t.match(/t/g) || []).length || r.off !== (t.match(/c/g) || []).length || r.bad.length || r.over > 0 || r.ct !== (B[id].ct || []).length || errs.length) { bad++; console.log('BAD', id, t, JSON.stringify(r), errs); errs.length = 0; } }
-  // 저장: 풀었어요 → 다시 열어도 남는다. 다른 권은 배지가 없다
+  // 저장: 풀었어요 → 다시 열어도 남는다. 필기 대비 절은 배지가 없다
   await p.evaluate(i => openBook(i), CT); await p.waitForTimeout(300); await p.evaluate(() => { document.querySelector('.ctbox').open = true; document.querySelector('.ctbox input').click(); }); await p.waitForTimeout(700); await p.reload(); await p.waitForTimeout(1000); await p.evaluate(i => openBook(i), CT); await p.waitForTimeout(500);
   console.log(W, '문제 절', bad, '| 직접 치기', T, '| 준비 줄 있는 것', pre, '| 저장', await p.textContent('.ctbox > summary small'));
-  await p.evaluate(() => openBook('q3-linreg')); await p.waitForTimeout(700); console.log('3권 배지', await p.locator('.ty,.ctbox').count());
+  await p.evaluate(() => openExam('n-layer')); await p.waitForTimeout(700); console.log('필기 대비 배지(0이어야 함)', await p.locator('.ty,.ctbox').count());
   if (SHOT) { const q = await b.newPage({ viewport: { width: W, height: 900 }, deviceScaleFactor: 1 }); await q.close(); await p.evaluate(i => openBook(i), CT); await p.waitForTimeout(500);
     const w = p.locator('.codewrap:has(.ty.on)').nth(1), full = (await w.locator('pre code').textContent()).split('\n'); await w.locator('.copy').first().click(); const ta = w.locator('textarea');
     const n = (await ta.inputValue()).split('\n').length - 1; await ta.fill(full.slice(0, -1).join('\n')); await w.locator('.btn.primary').click(); await w.scrollIntoViewIfNeeded(); await w.screenshot({ path: SHOT + '_a.png' }); console.log('준비 줄', n);

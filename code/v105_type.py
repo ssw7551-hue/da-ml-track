@@ -1,7 +1,8 @@
 """코드마다 '직접 치기(t)'·'복사(c)'를 정하고 코딩테스트형 문제를 넣는다. v103_code.py 다음, v93_ui.py 앞에 돌린다.
 typ = 본문의 코드 블록(walk·output 제외)을 순서대로 적은 글자열. ct = text/ct/q<권>.md의 문제. SQL 문제의 결과 표는 kdata로 직접 구해 넣는다."""
 import contextlib, io, json, os, re, sys
-BOOKS = (1, 2)
+from typ_auto import classify
+BOOKS = range(1, 9)                                                    # 1·2권은 COPY·PRE로, 3권부터는 typ_auto.py의 규칙으로 정한다
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FENCE = re.compile(r"^```(\S*)([^\n]*)\n(.*?)^```", re.S | re.M)
 # 복사해도 되는 코드의 순번. 그림(fig)·실행할 수 없는 코드(skip)는 저절로 '복사'가 된다
@@ -23,13 +24,19 @@ def table(code):                                                      # 파이�
     with contextlib.redirect_stdout(b): exec(code, dict(NS))
     return b.getvalue().rstrip()
 def load():
-    sys.path.insert(0, f"{ROOT}/kdata"); import pandas as pd; from kdata import make_app_events, make_kcard
-    pd.set_option("display.unicode.east_asian_width", True); pd.set_option("display.width", 110); return dict(make_kcard(seed=2026), events=make_app_events(seed=2026), pd=pd)
+    sys.path.insert(0, f"{ROOT}/kdata"); import pandas as pd; from kdata import make_app_events, make_guarantee, make_kcard
+    pd.set_option("display.unicode.east_asian_width", True); pd.set_option("display.width", 110); return dict(make_kcard(seed=2026), events=make_app_events(seed=2026), guarantee=make_guarantee(seed=2026), pd=pd)
 if __name__ == "__main__":
     NS = load(); n = {"t": 0, "c": 0}; n_ct = 0
     for Q in BOOKS:
         path = f"{ROOT}/site/book/q{Q}.json"; raw = open(path, encoding="utf-8").read(); B = json.loads(raw)
-        for k, v in B.items():
+        if Q > 2:
+            bl = [(k, m[1], m[2], m[3].rstrip("\n")) for k, v in B.items() for m in FENCE.finditer(v["body"]) if m[1] not in ("walk", "output")]
+            for v in B.values(): v["typ"] = ""; v.pop("ct", None); v.pop("pre", None)
+            for (k, *_), (t, p) in zip(bl, classify(bl)):
+                if p: B[k].setdefault("pre", {})[str(len(B[k]["typ"]))] = p
+                B[k]["typ"] += t; n[t] = n.get(t, 0) + 1
+        for k, v in B.items() if Q < 3 else ():
             ms = [m for m in FENCE.finditer(v["body"]) if m[1] not in ("walk", "output")]; c = COPY.get(k, []); s = ""; pre = dict(PRE.get(k, {}))
             assert c == "all" or not c or max(c) < len(ms), k
             for i, m in enumerate(ms):
