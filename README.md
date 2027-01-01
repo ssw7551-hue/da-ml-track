@@ -26,10 +26,11 @@ npm i playwright   # 화면 테스트용
 ## 자주 하는 일
 - **지금 쓰는 전체 빌드(v103부터):** 여러 번 돌려도 결과가 같아.
   ```bash
-  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && denv/bin/python code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py && denv/bin/python code/v113_papers.py && python3 code/v118_learn.py && python3 code/v119_tutor.py && python3 code/v120_xlearn.py && python3 code/v121_split.py && python3 code/v122_split2.py
+  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && denv/bin/python code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py && denv/bin/python code/v113_papers.py && python3 code/v118_learn.py && python3 code/v119_tutor.py && python3 code/v120_xlearn.py && python3 code/v121_split.py && python3 code/v122_split2.py && python3 code/v123_mock.py
   denv/bin/pip install sqlglot && denv/bin/python code/check_code_pairs.py '^q1-'   # SQL과 파이썬 답을 나란히 출력
   ```
   긴 글 나누기(필수 31개 `code/v121_split.py`, 선택 32개 `code/v122_split2.py`): 나누는 소제목·편 제목·준비 코드는 두 파일에서 고치고, `node test/t_split.js <너비> flow|all:1/2`로 점검해.
+  필기 미니 모의고사 42문제는 `text/exam/mock.md`에서 고쳐. `denv/bin/python code/check_mock.py`가 답을 다시 계산해서 확인하고, `code/v123_mock.py`가 `site/exam/mock.json`과 화면을 만들어. 화면 점검은 `node test/t_mock.js <너비>`야.
   '직접 치기'·'가리고 써 보기'·코딩테스트 문제(1~8권, 3권부터 표시는 `code/typ_auto.py`의 규칙으로)는 `code/v105_type.py`의 `BOOKS`·`COPY`·`PRE`와 `text/ct/q<권>.md`에서 고쳐. 채점은 `denv/bin/python code/check_ct.py`, 화면은 `node test/t_type.js <너비> "" <권>`.
   코드 짝은 `text/code/`에 있어: `sql.md`(붙일 SQL), `py.md`(붙일 파이썬), `fix.md`(고칠 코드), `steps.md`(실습 탭).
 - **논문 읽기(v113부터):** 글은 `text/papers/NN-*.md`(코드 40줄 이내, 코딩테스트 1문제, 면접 질문 1개와 답 3문장), 교재 '심화 보기'에 붙는 요약은 `text/papers/links.md`(논문 글이 없는 논문은 `원문`으로 적고 링크를 달아), 포폴 트랙에 붙는 주제는 `text/papers/topics.md`, 그 주제의 따라 치기는 `text/papers/practice.md`(코드는 `data/`를 읽어), 그림은 `kdata/figs_papers.py`와 `kdata/figs_pf.py`야. 논문 원문·그림은 저장소에 넣지 않고, 숫자는 표 번호와 함께 적어. 화면은 `node test/t_papers.js 1280`으로 봐.
