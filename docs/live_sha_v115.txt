@@ -1,3 +1,4 @@
+# version 1798817002-dc78
 2b34283319fce7d61a18e61bb14760d6dfc4d76bc55eaf56d67bf9e8064258a3  book/img/q1-bias-1.png
 7239ef36cdd565da7d14959be2deeff533b8737a9ef73e7eadf82a12b87a680f  book/img/q1-center-1.png
 f34338b3c82e0ec3ec98e5b219b7c56f20b9091a8f45490b2dd9448d3104c907  book/img/q1-cohort-1.png
