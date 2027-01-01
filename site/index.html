@@ -487,6 +487,27 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .deepbox { border-bottom: 1px solid var(--line); }
 .deepbox .md + .md { border-top: 1px solid var(--line); padding-top: 28px; }
 .exmore { margin-top: 14px; }
+.memo-ta.ex-ta { min-height: 0; height: auto; background: var(--surface); field-sizing: content; }
+.memo-ta.ex-ta[rows="2"] { min-height: 4.6em; }
+.memo-ta.ex-ta[rows="4"] { min-height: 7.8em; }
+.memo-ta.ex-ta[rows="5"] { min-height: 9.4em; }
+.memo-ta.ex-ta.code { font-family: var(--font-mono); font-size: 0.88rem; }
+.ex-mark { margin-left: auto; font-size: 0.86rem; font-weight: 700; color: var(--fg-2); }
+.ex-q { flex-basis: 100%; font-weight: 700; word-break: keep-all; }
+.ex-grade { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ex-hint { word-break: keep-all; }
+.ex .row [hidden], .ex [hidden] { display: none; }
+.ex .btn[aria-pressed="true"], .guess .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); opacity: 1; }
+.guess { background: var(--accent-soft); border-radius: var(--r-md); padding: 18px 20px; margin-bottom: 14px; display: grid; gap: 6px; }
+.guess p { margin: 0 0 6px; word-break: keep-all; }
+.guess-out { background: var(--surface-2); border-radius: var(--r-md); padding: 16px 20px; margin: 14px 0 0; display: grid; gap: 4px; word-break: keep-all; }
+.guess-out[hidden] { display: none; }
+.guess-out b { font-size: 1.15rem; }
+.guess-out + .ex { margin-top: 14px; }
+.read-note { margin: 10px 0 0; word-break: keep-all; }
+.rev > h2 { font-size: 1.4rem; margin: 0; }
+.rev .ex { border: 0; padding: 0; }
+.rev-log { word-break: keep-all; }
 .exs h2 small { color: var(--muted); font-size: 0.92rem; font-weight: 500; margin-left: 8px; letter-spacing: 0; }
 .x-rub { align-items: flex-start; font-size: 0.97rem; line-height: 1.55; padding: 4px 0; min-height: 32px; }
 .x-rub input { margin-top: 4px; flex: none; }
@@ -1028,7 +1049,7 @@ const NOTES = {}, noteDirty = {}, noteTimer = {}, noteLoaded = {};
 let showNotes = false;
 const LS_KEY = "da-track-state-v1";
 function todayStr(d = new Date()) { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
-const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false }, proj: {}, exam: { read: {}, ex: {}, ans: {}, rub: {}, last: null }, papers: { read: {}, last: null } });
+const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false, res: {}, guess: {} }, proj: {}, exam: { read: {}, ex: {}, ans: {}, rub: {}, last: null }, papers: { read: {}, last: null } });
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 function normalize(s) {
@@ -1042,8 +1063,8 @@ function normalize(s) {
     logs: Array.isArray(s.logs) ? s.logs.slice(0, 200) : [],
     notion: s.notion && typeof s.notion === "object" ? { rootUrl: s.notion.rootUrl || null, dsId: s.notion.dsId || null, dbUrl: s.notion.dbUrl || null, v: s.notion.v || 1, pages: { ...(s.notion.pages || {}) } } : null,
     book: s.book && typeof s.book === "object"
-      ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) }, how: s.book.how !== false }
-      : { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false },
+      ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) }, how: s.book.how !== false, res: JSON.parse(JSON.stringify(s.book.res || {})), guess: { ...(s.book.guess || {}) } }
+      : b.book,
     exam: (e => ({ read: { ...(e.read || {}) }, ex: JSON.parse(JSON.stringify(e.ex || {})), ans: { ...(e.ans || {}) }, rub: JSON.parse(JSON.stringify(e.rub || {})), last: typeof e.last === "string" ? e.last : null }))(s.exam && typeof s.exam === "object" ? s.exam : {}),
     papers: (p => ({ read: { ...(p.read || {}) }, last: typeof p.last === "string" ? p.last : null }))(s.papers && typeof s.papers === "object" ? s.papers : {}),
     proj: s.proj && typeof s.proj === "object" ? JSON.parse(JSON.stringify(s.proj)) : {},
@@ -1430,11 +1451,13 @@ function expectedDone() {
   return Math.round(exp);
 }
 function dueReviews() { const now = Date.now(); return Object.entries(state.reviews).filter(([id, r]) => BY_ID[id] && !r.mastered && r.due <= now).map(([id, r]) => ({ c: BY_ID[id], r })); }
+const dayAfter = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
+const dayText = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 function setStatus(id, s) {
   state.progress[id] = s;
   // 비평·대시보드·관문은 과제라서 간격 복습에 넣지 않는다
-  if (s === 2 && !state.reviews[id] && !IS_TASK(BY_ID[id])) state.reviews[id] = { step: 0, due: Date.now() + DAY };
-  if (s !== 2) delete state.reviews[id];
+  if (s === 2 && !state.reviews[id] && !IS_TASK(BY_ID[id])) state.reviews[id] = { step: 0, due: dayAfter(1) };
+  if (s === 0 || (s === 1 && !state.book.read[id])) delete state.reviews[id];
   save();
   syncStatusToNotion(id);
 }
@@ -1662,7 +1685,7 @@ function viewHome() {
       h("div", { class: "shelf" }, ...QUARTERS.map((q, i) => { const secs = BOOK_SECS.filter(c => c.q === q.id && isMust(c)), n = secs.filter(c => state.book.read[c.id]).length;
         return h("button", { class: "vol-c", style: coverVars(i), onclick: () => jumpVol(q.id) }, h("i", null, coverArt(i)), h("b", null, `${i + 1}권. ${BOOK_LINES[i][1]}`), h("span", null, BOOK_LINES[i][2]), h("small", null, n ? `필수 ${secs.length}개 중 ${n}개 읽음` : `필수 글 ${secs.length}개`)); }))),
     list.length > 1 ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, "다음에 읽을 글"), h("p", null, "순서대로 읽으면 돼요")), h("div", { class: "hlist" }, ...list.slice(1, 4).map(c => item(c, () => openBook(c.id))))) : null,
-    due.length ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, `오늘 복습 ${due.length}개`), h("p", null, "잊기 전에 한 번 더 떠올려요")), h("div", { class: "hlist" }, ...due.slice(0, 3).map(({ c }) => item(c, () => go("review"))))) : null];
+    due.length ? h("section", { class: "hsec" }, h("div", { class: "hsec-h" }, h("h2", null, `오늘 복습 ${due.length}개`), h("p", null, "잊기 전에 한 번 더 떠올려요")), h("div", { class: "hlist" }, ...due.slice(0, 3).map(({ c }) => item(c, () => { revPick = c.id; go("review"); })))) : null];
 }
 
 /* ───────── 로드맵 ───────── */
@@ -2025,7 +2048,7 @@ async function loadBook(q) {
     Object.assign(BOOK, await r.json());
     bookLoad[q] = "ok";
   } catch { bookLoad[q] = "none"; }
-  if (current === "book") render();
+  if (current === "book" || current === "review") render();
 }
 const BOOK_SECS = CONCEPTS.filter(c => !IS_TASK(c));
 function secNo(c) {
@@ -2096,6 +2119,118 @@ function bookContext(c) {
   const ex = (B.exercises || []).map((e, i) => `${i + 1}) [${e.kind || "문제"}] ${String(e.q).replace(/\s+/g, " ").slice(0, 160)}`).join("\n");
   return `\n[사이트 교재 ${secNo(c)}] 학습자는 이 절의 교과서형 본문을 읽을 수 있다. 본문을 그대로 반복하지 말고, 이해 확인 질문과 연습 문제 채점·풀이 안내에 집중한다.\n학습 목표: ${(B.goals || []).join(" / ")}\n연습 문제:\n${ex}`;
 }
+/* ───────── 내 답과 채점 ───────── */
+const ANS = {}, ansDirty = {}, ansTimer = {}, ansLoaded = {};
+const ansRef = cid => cloud.db.doc(`data/users/${cloud.uid}/ans-${cid}`);
+function normAns(v) {
+  const a = {};
+  if (v && v.a && typeof v.a === "object") for (const k of Object.keys(v.a)) if (typeof v.a[k] === "string" && v.a[k]) a[k] = v.a[k].slice(0, 1500);
+  return { a, updated: v && Number(v.updated) > 0 ? Number(v.updated) : 0 };
+}
+function ansGet(cid) {
+  if (!ANS[cid]) { let v = null; try { v = JSON.parse(lsGet("da-ans-" + cid)); } catch {} ANS[cid] = normAns(v); }
+  return ANS[cid];
+}
+function ansSet(cid, k, text) {
+  const n = ansGet(cid); if (text) n.a[k] = text; else delete n.a[k];
+  n.updated = Date.now(); ansDirty[cid] = true;
+  lsSet("da-ans-" + cid, JSON.stringify(n));   // 입력할 때마다 이 브라우저에는 바로 남긴다
+  clearTimeout(ansTimer[cid]); ansTimer[cid] = setTimeout(() => ansFlush(cid), 800);
+}
+function ansFlush(cid) {
+  clearTimeout(ansTimer[cid]); delete ansTimer[cid];
+  if (!ansDirty[cid] || !cloud.ready) return;
+  if (ansLoaded[cid] !== "ok") { ansLoadCloud(cid); return; }   // 계정에 있던 답과 합친 뒤에 저장한다
+  delete ansDirty[cid];
+  ansRef(cid).set(JSON.parse(JSON.stringify(ansGet(cid)))).catch(() => { ansDirty[cid] = true; });
+}
+async function ansLoadCloud(cid) {
+  if (!cloud.ready || ansLoaded[cid]) return;
+  ansLoaded[cid] = "loading";
+  try {
+    const sn = await ansRef(cid).get(), far = sn.exists ? normAns(JSON.parse(JSON.stringify(sn.data()))) : normAns(null), n = ansGet(cid);
+    const a = far.updated > n.updated ? { ...n.a, ...far.a } : { ...far.a, ...n.a };   // 문제마다 합치고, 겹치면 나중에 쓴 답
+    ansLoaded[cid] = "ok";
+    if (JSON.stringify(a) !== JSON.stringify(n.a)) {
+      n.a = a; n.updated = Math.max(far.updated, n.updated); lsSet("da-ans-" + cid, JSON.stringify(n));
+      document.querySelectorAll(".ex-ta").forEach(t => { if (t.reload && t.dataset.cid === cid) t.reload(); });
+    }
+    if (Object.keys(a).some(k => a[k] !== far.a[k])) ansDirty[cid] = true; else delete ansDirty[cid];
+    ansFlush(cid);
+  } catch { delete ansLoaded[cid]; }
+}
+const resOf = id => state.book.res[id] || {};
+function setRes(id, k, v) {
+  (state.book.res[id] || (state.book.res[id] = {}))[k] = v;
+  const done = new Set(state.book.ex[id] || []); done.add(k); state.book.ex[id] = [...done].sort((a, b) => a - b);
+  save(); settle(id);
+}
+// 완료 = 다 읽었어요 + 앞의 세 문제
+const firstDone = id => [0, 1, 2].every(k => k in resOf(id));
+function settle(id) { if (state.book.read[id] && statusOf(id) !== 2 && firstDone(id)) setStatus(id, 2); }
+function readMark(id, on) {
+  bookMark(id, on);
+  if (on) {
+    if (statusOf(id) === 0) setStatus(id, 1);
+    if (!state.reviews[id]) { state.reviews[id] = { step: 0, due: dayAfter(1) }; save(); }
+    settle(id);
+  } else if (statusOf(id) !== 2 && state.reviews[id] && !state.reviews[id].step) { delete state.reviews[id]; save(); }
+}
+const ASK_HINT = { "코드": "기억나는 만큼 코드를 써 봐요", "계산": "식과 답을 한 줄로 써 봐요", "비평": "어디가 문제인지 한 줄로 써 봐요", "시나리오": "목표 → 가설 → 데이터 → 분석 → 제안 → 위험 순서로 써 봐요" };
+// 문제 카드. o = { id, k, no, e, get, set, mark, grade(ok), review }. 한 줄 쓰거나 '모르겠어요'를 눌러야 풀이가 열린다
+function askCard(o) {
+  const code = o.e.kind === "코드", big = o.e.kind === "시나리오", mark = h("span", { class: "ex-mark" });
+  const ta = h("textarea", { class: "memo-ta ex-ta" + (code ? " code" : ""), rows: big ? 5 : code ? 4 : 2, maxlength: big ? 4000 : 1500, placeholder: ASK_HINT[o.e.kind] || "내 말로 한 줄 써 봐요", "aria-label": `${o.no} 내 답`, "data-cid": o.id,
+    spellcheck: code ? "false" : null, autocapitalize: code ? "off" : null, oninput: () => { o.set(ta.value); paint(); } });
+  const open = h("button", { class: "btn", type: "button", "aria-expanded": "false", onclick: () => flip(ans.hidden) }, "풀이 보기");
+  const skip = h("button", { class: "btn quiet", type: "button", onclick: () => { gave = true; if (!o.review) { o.grade(false); } flip(true); paint(); } }, "모르겠어요");
+  const hint = h("span", { class: "muted small ex-hint" }, "한 줄 쓰면 풀이가 열려요");
+  const yes = h("button", { class: "btn", type: "button", onclick: () => { o.grade(true); paint(); } }, "맞았어요"), no = h("button", { class: "btn", type: "button", onclick: () => { o.grade(false); paint(); } }, "틀렸어요");
+  const ask = h("span", { class: "ex-q" }, "풀이와 견줘 보니 어땠어요?"), sorry = h("span", { class: "ex-q" }, "몰라도 괜찮아요. 풀이를 읽어 두면 복습할 때 다시 나와요."), next = h("button", { class: "btn primary", type: "button", onclick: () => o.grade(false) }, "읽었어요, 내일 다시 볼게요");
+  const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(o.e.a), h("div", { class: "row ex-grade" }, ask, sorry, yes, no, next));
+  const card = h("div", { class: "ex" }, h("div", { class: "ex-head" }, h("b", null, o.no), o.e.kind ? h("span", { class: "pill" }, o.e.kind) : null, mark), richMd(o.e.q), ta, h("div", { class: "row" }, open, skip, hint), ans);
+  let gave = false;
+  function flip(on) { ans.hidden = !on; open.textContent = on ? "풀이 접기" : "풀이 보기"; open.setAttribute("aria-expanded", String(on)); if (on) { mathQueue.push(ans); typesetMath(); } }
+  function paint() {
+    const v = o.mark(), has = !!ta.value.trim(), can = has || gave;
+    if (!can && !ans.hidden) flip(false);
+    open.disabled = !can; skip.hidden = can; hint.hidden = can;
+    ask.hidden = yes.hidden = no.hidden = gave && !has; sorry.hidden = !(gave && !has); next.hidden = !(gave && !has && o.review);
+    if (!o.review) { yes.setAttribute("aria-pressed", String(v === 1)); no.setAttribute("aria-pressed", String(v === 0)); }
+    mark.textContent = o.review ? "" : v === 1 ? "✓ 맞았어요" : v === 0 ? "✕ 틀렸어요" : v === "old" ? "✓ 전에 풀었어요" : "";
+    card.classList.toggle("done", !o.review && (v === 1 || v === "old"));
+  }
+  ta.reload = () => { if (document.activeElement !== ta) { ta.value = o.get(); paint(); } };
+  ta.value = o.get(); paint();
+  return card;
+}
+// 교재의 연습 문제: 예상 고르기 → 세 문제 → 예상과 실제 견주기
+function exBlock(c, B, footPaint) {
+  const id = c.id, old = new Set(state.book.ex[id] || []), cnt = h("small");
+  const box = h("div", { class: "guess" }), out = h("p", { class: "guess-out", role: "status", hidden: true });
+  const nums = [0, 1, 2, 3].map(n => h("button", { class: "btn", type: "button", onclick: () => { state.book.guess[id] = n; save(); paint(); } }, `${n}개`));
+  if (!firstDone(id) || id in state.book.guess) box.append(h("b", null, "앞의 세 문제 중 몇 개 맞힐까요?"), h("p", { class: "muted small" }, "풀기 전에 골라 두면 다 푼 뒤에 실제와 견줘 봐요. 안 고르고 풀어도 괜찮아요."), h("div", { class: "row", role: "group", "aria-label": "예상 개수" }, ...nums));
+  function paint() {
+    const r = resOf(id), g = state.book.guess[id], n = [0, 1, 2].filter(k => r[k] === 1).length, started = [0, 1, 2].some(k => k in r);
+    nums.forEach((b, i) => { b.setAttribute("aria-pressed", String(g === i)); b.disabled = started; });
+    const t = (state.book.ex[id] || []).length; cnt.textContent = t ? `${t}개 풀었어요` : "";
+    out.hidden = !firstDone(id);
+    if (!out.hidden) out.replaceChildren(h("b", null, g === undefined ? `세 문제 중 ${n}개 맞았어요` : `예상 ${g}개, 실제 ${n}개`),
+      h("span", null, g === undefined ? (n === 3 ? "잘 알고 있어요. 복습에서는 다른 문제가 나와요." : "틀린 문제는 복습에서 먼저 나와요.")
+        : g > n ? "안다고 느낀 것보다 덜 기억났어요. 틀린 곳의 본문을 다시 보고, 복습에서 한 번 더 풀어 봐요." : g < n ? "생각보다 잘 알고 있어요." : n === 3 ? "내 실력을 정확히 봤어요. 복습에서는 다른 문제가 나와요." : "내 실력을 정확히 봤어요. 틀린 문제는 복습에서 먼저 나와요."));
+    footPaint();
+  }
+  const cards = B.exercises.map((e, k) => {
+    const sc = e.kind === "시나리오", key = id + "#" + k;
+    return askCard({ id, k, e, no: `${secNo(c)}-${k + 1}`, get: () => sc ? (state.book.myans || {})[key] || "" : ansGet(id).a[k] || "",
+      set: v => { if (sc) { (state.book.myans = state.book.myans || {})[key] = v; save(); } else ansSet(id, k, v); },
+      mark: () => k in resOf(id) ? resOf(id)[k] : old.has(k) ? "old" : undefined, grade: ok => { setRes(id, k, ok ? 1 : 0); paint(); } });
+  });
+  const rest = [...old].some(k => k > 2) ? [] : cards.slice(3);
+  const more = rest.length ? h("button", { class: "btn exmore", type: "button", onclick: () => { more.replaceWith(...rest); rest.forEach(x => mathQueue.push(x)); typesetMath(); rest[0].querySelector("textarea").focus({ preventScroll: true }); } }, `문제 ${rest.length}개 더 풀기`) : null;
+  paint(); ansLoadCloud(id);
+  return h("section", { class: "bsec exs", "data-sec": "연습 문제" }, h("h2", null, "연습 문제", cnt), box.firstChild ? box : null, ...cards.slice(0, 3), out, ...(rest.length ? [] : cards.slice(3)), more);
+}
 /* ───────── 교재 메모 ───────── */
 const noteRef = cid => cloud.db.doc(`data/users/${cloud.uid}/note-${cid}`);
 function normNote(v) {
@@ -2143,7 +2278,7 @@ function noteFlush(cid) {
       .catch(() => { if (bookId === cid) setNoteStatus("동기화 실패 · 이 브라우저에 저장됨"); });
   } else if (bookId === cid) setNoteStatus("저장됨 · 이 브라우저");
 }
-function flushAllNotes() { Object.keys(noteDirty).forEach(noteFlush); }
+function flushAllNotes() { Object.keys(noteDirty).forEach(noteFlush); Object.keys(ansDirty).forEach(ansFlush); }
 async function noteLoadCloud(cid, after) {
   if (!cloud.ready || noteLoaded[cid]) return;
   noteLoaded[cid] = true;
@@ -2260,7 +2395,7 @@ function studyHow(B) {
   const typ = B.typ || "", steps = [["먼저 읽어요", "무엇을 배우는지 보고 본문을 끝까지 읽어요. '심화 보기'는 건너뛰어도 괜찮아요."]];
   if (typ.includes("t")) steps.push(["보면서 쳐요", "'직접 치기' 코드를 코랩에 그대로 쳐요. 실행하기 전에 결과를 먼저 예상해요." + (typ.includes("c") ? " '복사해도 돼요'는 복사하면 돼요." : "")],
     ["안 보고 써요", "'가리고 써 보기'를 눌러 기억만으로 다시 써요. 막힌 줄은 본문에서 다시 찾아봐요."]);
-  steps.push(["문제를 풀어요", B.ct ? "연습 문제를 푼 다음, 코딩테스트 문제는 시간을 재고 풀어요. 풀이는 내 답을 쓴 뒤에 열어요." : "연습 문제를 풀어요. 풀이는 내 답을 쓴 뒤에 열어요."]);
+  steps.push(["문제를 풀어요", B.ct ? "몇 개 맞힐지 먼저 고르고 풀어요. 내 답을 한 줄 쓰면 풀이가 열려요. 코딩테스트 문제는 시간을 재고 풀어요." : "몇 개 맞힐지 먼저 고르고 풀어요. 내 답을 한 줄 쓰면 풀이가 열려요."]);
   return h("details", { class: "how", open: state.book.how !== false, ontoggle: ev => { const on = ev.currentTarget.open; if (on !== (state.book.how !== false)) { state.book.how = on; save(); } } },
     h("summary", null, "이렇게 공부해요"), h("ol", null, ...steps.map(([t, d]) => h("li", null, h("b", null, t), h("span", null, d)))));
 }
@@ -2303,9 +2438,13 @@ function viewBook() {
   const B = BOOK[c.id], read = !!state.book.read[c.id];
   const i = BOOK_SECS.indexOf(c), prev = BOOK_SECS.slice(0, i).filter(isMust).pop(), next = BOOK_SECS.slice(i + 1).find(isMust);
 
+  const footNote = h("p", { class: "muted small read-note", role: "status" });
+  const footPaint = () => { const r = state.reviews[c.id];
+    footNote.textContent = !state.book.read[c.id] ? "누르면 내일부터 복습에 나와요. 문제는 건너뛰어도 괜찮아요."
+      : (statusOf(c.id) === 2 ? "완료했어요. " : "") + (!r ? "" : r.mastered ? "장기 기억으로 넘어갔어요." : r.due <= Date.now() ? "오늘 복습할 글이에요." : `다음 복습은 ${dayText(r.due)}이에요.`) + (statusOf(c.id) === 2 ? "" : " 앞의 세 문제를 풀면 '완료'로 바뀌어요."); };
   // 본문
   const head = h("div", { class: "chap-head" },
-    h("p", { class: "meta" }, `${vol}권 ${secNo(c)} · ${MINS[c.id] || 10}분 · `, h("b", null, isMust(c) ? "필수" : "선택"), read ? " · 읽음 ✓" : ""),
+    h("p", { class: "meta" }, `${vol}권 ${secNo(c)} · ${MINS[c.id] || 10}분 · `, h("b", null, isMust(c) ? "필수" : "선택"), read ? (statusOf(c.id) === 2 ? " · 완료 ✓" : " · 읽음 ✓") : ""),
     h("h1", null, c.title), h("p", { class: "sub" }, c.gist));
   let body;
   if (!B && (bookLoad[c.q] === "loading" || !bookLoad[c.q])) body = [h("p", { class: "muted" }, "본문을 불러오는 중이에요…")];
@@ -2315,28 +2454,7 @@ function viewBook() {
       h("div", { class: "md" }, h("p", null, h("b", null, "핵심: "), c.gist), h("p", null, h("b", null, "쉽게 말하면: "), c.easy)),
       h("div", { class: "row" }, h("button", { class: "btn primary", onclick: () => openConcept(c.id) }, "개념 카드 보기", h("span", { class: "arrow" }, "↗"))))];
   else {
-    const parts = splitDeep(typedMd(B.body, B.typ, B.pre), c.id), exDone = new Set(state.book.ex[c.id] || []);
-    const exCards = () => B.exercises.map((e, k) => {
-          const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(e.a));
-          const card = h("div", { class: "ex" + (exDone.has(k) ? " done" : "") },
-            h("div", { class: "ex-head" }, h("b", null, `${secNo(c)}-${k + 1}`), e.kind ? h("span", { class: "pill" }, e.kind) : null),
-            richMd(e.q),
-            e.kind === "시나리오" ? (() => { const key = c.id + "#" + k; const ta = h("textarea", { class: "memo-ta", rows: 5, maxlength: 4000, placeholder: "내 답: 목표 → 가설 → 데이터 → 분석 → 제안 → 위험 순서로 먼저 써 보고, 그다음 풀이를 펼쳐요. (학습 기록과 함께 저장돼요)", "aria-label": "내 답", oninput: ev => { state.book.myans = state.book.myans || {}; state.book.myans[key] = ev.target.value; save(); } }); ta.value = (state.book.myans || {})[key] || ""; return ta; })() : null,
-            h("div", { class: "row" },
-              h("button", { class: "btn quiet", type: "button", onclick: ev => { ans.hidden = !ans.hidden; ev.currentTarget.textContent = ans.hidden ? "풀이 보기" : "풀이 접기"; if (!ans.hidden) { mathQueue.push(ans); typesetMath(); } } }, "풀이 보기"),
-              h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: exDone.has(k), onchange: ev => {
-                const arr = new Set(state.book.ex[c.id] || []); if (ev.target.checked) arr.add(k); else arr.delete(k);
-                state.book.ex[c.id] = [...arr].sort((a, b) => a - b); card.classList.toggle("done", ev.target.checked); save();
-              } }), "풀었어요")),
-            ans);
-          return card;
-        });
-    // 처음에는 3개만. 이미 뒤쪽 문제를 풀었으면 모두 보여 준다
-    const exSection = () => {
-      const cards = exCards(), all = [...exDone].some(k => k > 2), rest = all ? [] : cards.slice(3);
-      const more = rest.length ? h("button", { class: "btn exmore", type: "button", onclick: () => { more.replaceWith(...rest); rest.forEach(x => mathQueue.push(x)); typesetMath(); rest[0].querySelector("button").focus({ preventScroll: true }); } }, `문제 ${rest.length}개 더 풀기`) : null;
-      return h("section", { class: "bsec exs", "data-sec": "연습 문제" }, h("h2", null, "연습 문제", exDone.size ? h("small", null, `${exDone.size}개 풀었어요`) : null), ...(all ? cards : cards.slice(0, 3)), more);
-    };
+    const parts = splitDeep(typedMd(B.body, B.typ, B.pre), c.id);
     body = [
       studyHow(B),
       B.use || B.easy ? h("div", { class: "intro" },
@@ -2348,7 +2466,7 @@ function viewBook() {
         h("div", { class: "row" }, ...B.methods.map(([id, name]) => h("button", { class: "btn", type: "button", onclick: () => openMethod(id) }, name + " →")))) : null,
       B.practice ? h("section", { class: "bsec", "data-sec": "실무에서는" }, h("h2", null, "실무에서는"), richMd(B.practice)) : null,
       B.pitfalls ? h("section", { class: "bsec", "data-sec": "흔한 실수" }, h("h2", null, "흔한 실수"), richMd(B.pitfalls)) : null,
-      B.exercises && B.exercises.length ? exSection() : null,
+      B.exercises && B.exercises.length ? exBlock(c, B, footPaint) : null,
       B.ct ? ctSection(c, B.ct) : null,
       h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } },
         h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, [parts.nd ? `더 깊이 ${parts.nd}개` : "", "참고 자료"].filter(Boolean).join(" · ") + ". 처음엔 건너뛰어도 괜찮아요")),
@@ -2358,11 +2476,12 @@ function viewBook() {
   }
   const labKey = c.lab === "outlier" ? "reg" : c.lab;
   const foot = h("div", { class: "stack", style: "gap:24px" },
-    B ? h("div", null, h("button", { class: read ? "btn" : "btn primary", onclick: () => { bookMark(c.id, !read); if (!read && statusOf(c.id) === 0) setStatus(c.id, 1); const y = window.scrollY; render(); window.scrollTo(0, y); } }, read ? "읽음 취소" : "다 읽었어요 ✓")) : null,
+    B ? h("div", null, h("button", { class: read ? "btn" : "btn primary", onclick: () => { readMark(c.id, !read); const y = window.scrollY; render(); window.scrollTo(0, y); } }, read ? "읽음 취소" : "다 읽었어요 ✓"), footNote) : null,
     next ? h("button", { class: "next", onclick: () => openBook(next.id) }, h("small", null, `다음 글 · ${secNo(next)} · ${MINS[next.id] || 10}분`), h("b", null, next.title), h("span", null, next.gist)) : null,
     h("div", { class: "book-nav" }, prev ? h("button", { class: "btn quiet", onclick: () => openBook(prev.id) }, `← 이전 글: ${prev.title}`) : h("span"),
       h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => openConcept(c.id) }, "개념 카드"),
         labKey && LABS[labKey] ? h("button", { class: "btn quiet", onclick: () => { labTab = labKey; go("lab"); } }, `실험실: ${LABS[labKey].name}`) : null)));
+  footPaint();
   const art = h("article", { class: "chap" }, ...body.filter(Boolean), foot);
   const heads = B ? [...art.querySelectorAll(":scope > .md > h3"), ...art.querySelectorAll(":scope > [data-sec]")] : [];
   const rail = h("div", { class: "rail" },
@@ -3542,41 +3661,62 @@ JSON 배열만 답하라: [{"q":"문제","a":"모범답안"}]`, { modelTier: "qu
   } catch (e) { qz.err = sampleErrorText(e); }
   qz.busy = false; render();
 }
-function grade(cid, ok) {
+const revDraft = {}, revLog = [];
+let revPick = null;
+function grade(cid, ok, k) {
   const r = state.reviews[cid]; if (!r) return;
-  if (ok) { r.step += 1; if (r.step >= INTERVALS.length) r.mastered = true; else r.due = Date.now() + INTERVALS[r.step] * DAY; }
-  else { r.step = 0; r.due = Date.now() + DAY; }
-  delete quizzes[cid]; save(); render();
+  if (ok) { r.step += 1; if (r.step >= INTERVALS.length) r.mastered = true; else r.due = dayAfter(INTERVALS[r.step]); }
+  else { r.step = 0; r.due = dayAfter(1); }
+  if (k !== undefined) r.k = k;
+  revLog.unshift({ id: cid, t: `${ok ? "맞았어요" : "틀렸어요"}. ${r.mastered ? "장기 기억으로 넘어갔어요" : `${dayText(r.due)}에 다시 나와요`}` });
+  delete quizzes[cid]; revPick = null; save(); render(); window.scrollTo(0, 0);
+}
+// 틀린 문제 → 안 푼 문제 → 푼 문제를 돌아가며
+function pickEx(id, n) {
+  const R = resOf(id), L = [...Array(n).keys()], old = state.book.ex[id] || [], r = state.reviews[id] || {};
+  const wrong = L.find(k => R[k] === 0), fresh = L.find(k => !(k in R) && !old.includes(k));
+  return wrong !== undefined ? wrong : fresh !== undefined ? fresh : ((Number.isInteger(r.k) ? r.k : -1) + 1) % n;
+}
+function revCard(c) {
+  const B = BOOK[c.id], qz = quizzes[c.id];
+  if (!B && !bookLoad[c.q]) loadBook(c.q);
+  if (!B && bookLoad[c.q] === "loading") return h("section", { class: "card" }, h("h2", null, c.title), h("p", { class: "muted" }, "문제를 불러오는 중이에요…"));
+  const later = h("button", { class: "btn quiet", type: "button", onclick: () => { state.reviews[c.id].due = dayAfter(1); revPick = null; save(); render(); window.scrollTo(0, 0); } }, "내일 할래요");
+  let main;
+  if (B && B.exercises && B.exercises.length) {
+    const k = pickEx(c.id, B.exercises.length), e = B.exercises[k], key = c.id + "#" + k, R = resOf(c.id);
+    main = [h("p", { class: "muted small" }, R[k] === 0 ? "지난번에 틀린 문제예요" : k in R || (state.book.ex[c.id] || []).includes(k) ? "전에 푼 문제예요. 기억만으로 다시 풀어 봐요" : "아직 안 푼 문제예요"),
+      askCard({ id: c.id, k, e, review: true, no: `${secNo(c)}-${k + 1}`, get: () => revDraft[key] || "", set: v => { revDraft[key] = v; }, mark: () => undefined,
+        grade: ok => { const v = revDraft[key]; if (v && e.kind !== "시나리오") ansSet(c.id, k, v); else if (v) (state.book.myans = state.book.myans || {})[key] = v; delete revDraft[key]; setRes(c.id, k, ok ? 1 : 0); grade(c.id, ok, k); } })];
+    ansLoadCloud(c.id);
+  } else main = [h("p", null, "이 개념의 뜻과 어디에 쓰는지를 스스로 말해 본 뒤 아래에서 확인해요."),
+    h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => grade(c.id, true) }, "기억났어요"), h("button", { class: "btn", type: "button", onclick: () => grade(c.id, false) }, "헷갈려요"))];
+  return h("section", { class: "card rev" }, h("h2", null, c.title), ...main,
+    h("details", null, h("summary", null, "막히면 뜻만 보기"), h("p", { class: "small fg2", style: "margin-top:8px" }, c.gist), h("p", { class: "small muted" }, c.use)),
+    qz && qz.items ? h("div", { class: "stack" }, ...qz.items.map((it, i) => h("div", { class: "stack", style: "gap:4px;border-top:1px dashed var(--line);padding-top:10px" }, h("p", null, h("b", null, `AI 문제 ${i + 1}. `), String(it.q)), h("details", null, h("summary", null, "모범답안 보기"), h("p", { class: "small fg2", style: "margin-top:6px" }, String(it.a || "")))))) : null,
+    qz && qz.busy ? h("p", { class: "muted small" }, "문제를 만드는 중이에요…") : null,
+    qz && qz.err ? h("p", { class: "note warn" }, qz.err) : null,
+    h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", onclick: () => openBook(c.id) }, "본문 보기"), later,
+      sampleState === "ready" && !(qz && (qz.items || qz.busy)) ? h("button", { class: "btn quiet", type: "button", onclick: () => makeQuiz(c.id) }, "AI 문제 3개 더 받기") : null));
 }
 function viewReview() {
-  const due = dueReviews();
+  const due = dueReviews(), cur = due.find(x => x.c.id === revPick) || due[0], rest = due.filter(x => x !== cur);
   const upcoming = Object.entries(state.reviews).filter(([id, r]) => BY_ID[id] && !r.mastered && r.due > Date.now()).sort((a, b) => a[1].due - b[1].due);
   const mastered = Object.entries(state.reviews).filter(([id, r]) => BY_ID[id] && r.mastered).length;
+  const miss = BOOK_SECS.filter(c => state.book.read[c.id] && !state.reviews[c.id]);
+  setTimeout(typesetMath, 0);
   return [
     h("div", { class: "page-head" },
-      h("span", { class: "eyebrow" }, "SPACED REVIEW"),
-      h("h1", null, due.length ? `오늘 복습할 개념 ${due.length}개` : "오늘은 복습할 개념이 없어요"),
-      h("p", null, "사람은 배운 내용을 하루만 지나도 많이 잊어요. 잊을 즈음 다시 떠올리면 오래 남아요. 완료한 개념은 1 → 3 → 7 → 21 → 60일 간격으로 다시 나와요. 기억났으면 간격이 늘고, 헷갈렸으면 내일 다시 나와요.")),
-    ...due.map(({ c, r }) => {
-      const qz = quizzes[c.id];
-      return h("section", { class: "card" },
-        h("div", { class: "row" }, typePill(c.type), h("span", { class: "mono muted small" }, `단계 ${r.step + 1} / ${INTERVALS.length}`)),
-        h("h3", null, c.title),
-        h("p", { class: "fg2 small" }, "먼저 이 개념의 뜻과 실무에서 어디에 쓰는지를 스스로 말해 본 뒤 펼쳐서 확인하세요."),
-        h("details", null, h("summary", null, "뜻과 활용 확인하기"), h("p", { class: "small fg2", style: "margin-top:8px" }, c.gist), h("p", { class: "small muted" }, c.use)),
-        qz && qz.items ? h("div", { class: "stack" }, ...qz.items.map((it, i) => h("div", { class: "stack", style: "gap:4px;border-top:1px dashed var(--line);padding-top:10px" }, h("p", null, h("b", null, `Q${i + 1}. `), String(it.q)), h("details", null, h("summary", null, "모범답안 보기"), h("p", { class: "small fg2", style: "margin-top:6px" }, String(it.a || "")))))) : null,
-        qz && qz.busy ? h("p", { class: "muted small" }, "문제를 만드는 중이에요…") : null,
-        qz && qz.err ? h("p", { class: "note warn" }, qz.err) : null,
-        h("div", { class: "row" },
-          h("button", { class: "btn primary", onclick: () => grade(c.id, true) }, "기억났어요"),
-          h("button", { class: "btn", onclick: () => grade(c.id, false) }, "헷갈려요"),
-          sampleState === "ready" && !(qz && (qz.items || qz.busy)) ? h("button", { class: "btn quiet", onclick: () => makeQuiz(c.id) }, "AI 문제 3개 받기") : null,
-          h("button", { class: "btn quiet", onclick: () => openConcept(c.id) }, "개념 다시 읽기")));
-    }),
+      h("h1", null, due.length ? `오늘 복습할 개념 ${due.length}개` : revLog.length ? "오늘 복습을 마쳤어요" : "오늘은 복습할 개념이 없어요"),
+      h("p", null, due.length ? "읽은 글의 문제를 하나씩 다시 풀어요. 맞으면 3일, 7일, 21일, 60일 뒤로 멀어지고, 틀리면 내일 다시 나와요." : revLog.length ? "잘했어요. 다음 복습은 아래 날짜에 나와요." : "교재에서 '다 읽었어요'를 누르면 다음 날부터 그 글의 문제가 나와요.")),
+    revLog.length ? h("p", { class: "note rev-log", role: "status" }, h("b", null, BY_ID[revLog[0].id].title), ` · ${revLog[0].t}`) : null,
+    cur ? revCard(cur.c) : null,
+    rest.length ? h("section", { class: "bsec" }, h("h2", null, "이어서 풀 개념"), h("div", { class: "row" }, ...rest.map(({ c }) => h("button", { class: "btn", type: "button", onclick: () => { revPick = c.id; render(); window.scrollTo(0, 0); } }, c.title)))) : null,
+    miss.length ? h("section", { class: "card" }, h("h3", null, `읽었지만 복습에 없는 글이 ${miss.length}개 있어요`), h("p", { class: "fg2 small" }, "내일부터 하루에 3개씩 나오게 나눠 넣어요."),
+      h("div", null, h("button", { class: "btn", type: "button", onclick: () => { miss.forEach((c, i) => { state.reviews[c.id] = { step: 0, due: dayAfter(1 + Math.floor(i / 3)) }; }); save(); render(); } }, "복습에 넣기"))) : null,
     h("section", { class: "card" },
-      h("span", { class: "eyebrow" }, `예정된 복습 · 장기 기억으로 넘어간 개념 ${mastered}개`),
-      upcoming.length ? h("ul", { class: "list" }, ...upcoming.slice(0, 12).map(([id, r]) => h("li", null, `${BY_ID[id].title} — `, h("span", { class: "mono muted" }, todayStr(new Date(r.due))))))
-        : h("p", { class: "fg2 small" }, "예정된 복습이 없어요. 개념을 완료로 표시하면 다음 날부터 여기에 쌓여요.")),
+      h("span", { class: "eyebrow" }, `예정된 복습${mastered ? ` · 장기 기억으로 넘어간 개념 ${mastered}개` : ""}`),
+      upcoming.length ? h("ul", { class: "list" }, ...upcoming.slice(0, 12).map(([id, r]) => h("li", null, `${BY_ID[id].title} · `, h("span", { class: "muted" }, dayText(r.due))))) : h("p", { class: "fg2 small" }, "아직 예정된 복습이 없어요.")),
   ];
 }
 

@@ -26,7 +26,7 @@ npm i playwright   # 화면 테스트용
 ## 자주 하는 일
 - **지금 쓰는 전체 빌드(v103부터):** 여러 번 돌려도 결과가 같아.
   ```bash
-  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && denv/bin/python code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py && denv/bin/python code/v113_papers.py
+  python3 code/v94_book.py && python3 code/v96_reg.py && python3 code/v103_code.py && denv/bin/python code/v105_type.py && python3 code/v93_ui.py && denv/bin/python code/v99_exam.py && denv/bin/python code/v113_papers.py && python3 code/v118_learn.py
   denv/bin/pip install sqlglot && denv/bin/python code/check_code_pairs.py '^q1-'   # SQL과 파이썬 답을 나란히 출력
   ```
   '직접 치기'·'가리고 써 보기'·코딩테스트 문제(1~8권, 3권부터 표시는 `code/typ_auto.py`의 규칙으로)는 `code/v105_type.py`의 `BOOKS`·`COPY`·`PRE`와 `text/ct/q<권>.md`에서 고쳐. 채점은 `denv/bin/python code/check_ct.py`, 화면은 `node test/t_type.js <너비> "" <권>`.
