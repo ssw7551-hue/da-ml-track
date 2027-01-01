@@ -1,8 +1,8 @@
 """'논문 읽기' 파트를 만든다. v99_exam.py 다음, 맨 마지막에 돌린다.
 1) text/papers/NN-*.md 의 코드를 실제로 돌려 결과를 본문에 끼우고 site/papers/papers.json 을 쓴다
-2) 교재 절의 '심화 보기' 맨 끝에 links.md(논문 요약), topics.md(포폴 주제 3개), 면접 질문 12개를 붙인다(다른 글은 건드리지 않는다)
+2) 교재 절의 '심화 보기' 맨 끝에 links.md(논문 요약), topics.md(포폴 주제 3개), practice.md(그 주제의 따라 치기), 면접 질문 12개를 붙인다(다른 글은 건드리지 않는다)
 3) site/index.html 에 '논문 읽기' 메뉴와 화면을 더한다"""
-import glob, json, os, re, subprocess, sys
+import glob, json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN = "import sys,io,json,contextlib as c\nG={'__name__':'__main__'};O=[]\nfor b in json.load(sys.stdin):\n    f=io.StringIO()\n    with c.redirect_stdout(f): exec(compile(b,'<본문>','exec'),G)\n    O.append(f.getvalue().rstrip())\nprint(json.dumps(O))"
@@ -29,6 +29,14 @@ assert [x["k"] for x in L] == sorted((x["k"] for x in L), key=["은행", "시험
 IDS = {x["id"]: x for x in L}; links = re.findall(r"^@@ (\S+) \| (\S+) \| ([^\n]+)\n(.*?)(?=^@@ |\Z)", open(f"{R}/text/papers/links.md", encoding="utf-8").read(), re.S | re.M)
 mine = [(s, p) for s, p, *_ in links if p != "원문"]; assert sorted(mine) == sorted((s, x["id"]) for x in L for s in x["related"])  # '원문'은 글 없이 요약만 넣는 논문
 TOP = [(s, "포폴", t, x, [p.strip() for p in ps.split(",")]) for s, ps, t, x in re.findall(r"^@@ (\S+) \| ([^|\n]+) \| ([^\n]+)\n(.*?)(?=^@@ |\Z)", open(f"{R}/text/papers/topics.md", encoding="utf-8").read(), re.S | re.M)]; assert len(TOP) == 3
+URL = "https://raw.githubusercontent.com/ssw7551-hue/da-ml-track/main/data/"                            # 글에는 이 주소, 빌드할 때는 저장소의 data/를 읽는다
+def practice(x):
+    sec, title, text = x; code, = re.findall(r"```python\n(.*?)```", text, re.S); assert code.count("\n") <= 40 and URL in code, sec
+    with tempfile.TemporaryDirectory() as d: r = subprocess.run([sys.executable, "-c", RUN], input=json.dumps([code.replace(URL, f"{R}/data/")]), capture_output=True, text=True, timeout=240, cwd=d, env={**os.environ, "PYTHONHASHSEED": "0", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"})
+    assert r.returncode == 0 and not r.stderr.strip(), (sec, r.stderr[-900:])
+    for i in re.findall(r"\]\((book/img/[\w-]+\.png)\)", text): assert os.path.exists(f"{R}/site/{i}"), (sec, i)
+    return sec, title, re.sub(r"(```walk\n.*?```)", lambda m: m[1] + f"\n```output\n{json.loads(r.stdout)[0]}\n```", text.strip(), count=1, flags=re.S)
+with ThreadPoolExecutor(3) as ex: DO = {s: (t, x) for s, t, x in ex.map(practice, re.findall(r"^@@ (\S+) \| ([^\n]+)\n(.*?)(?=^@@ |\Z)", open(f"{R}/text/papers/practice.md", encoding="utf-8").read(), re.S | re.M))}; assert list(DO) == [x[0] for x in TOP]
 ASK = [("q8-interview", "질문", f"논문에서 나온 면접 질문 {len(L)}개", "질문을 보고 소리 내어 답해 봐요. 그다음 눌러서 글 끝의 세 문장과 견줘요.", [])]
 for q in range(1, 9):
     path = f"{R}/site/book/q{q}.json"; raw = open(path, encoding="utf-8").read(); B = json.loads(raw); hit = [x for x in [*((*x, []) for x in links), *TOP, *ASK] if x[0] in B]
@@ -39,7 +47,7 @@ for q in range(1, 9):
         v = B[sec]
         if pid in ("포폴", "질문"):
             v["body"] = v["body"].rstrip("\n") + f"\n\n### 더 깊이: {'논문에서 이어지는 포폴 주제 · ' if more else ''}{title}\n{text.strip()}\n"
-            if more: v["papers"] = [[p, IDS[p]["t"]] for p in more]
+            if more: v["papers"] = [[p, IDS[p]["t"]] for p in more]; v["body"] += f"\n### 더 깊이: 따라 치기 · {DO[sec][0]}\n{DO[sec][1]}\n"; v["typ"] += "t"
             else: v["asks"] = [[x["id"], x["ask"], x["t"]] for x in L]
             continue
         main, _, src = text.strip().partition("\n원문: "); assert 100 < len(main) < 330, (sec, len(main)); assert bool(src) == (pid == "원문") and (not src or re.match(r"\[[^\]]+\]\(https://[^)]+\) · .+$", src)), (sec, src)
