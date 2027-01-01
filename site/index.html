@@ -518,6 +518,8 @@ dialog.tocd::backdrop { background: rgba(29, 23, 25, 0.38); }
 .guess-out + .ex { margin-top: 14px; }
 .read-note { margin: 10px 0 0; word-break: keep-all; }
 .rev > h2 { font-size: 1.4rem; margin: 0; }
+.rev > h2 .pill { margin-right: 10px; vertical-align: 4px; letter-spacing: 0; }
+.rev > h2, .rev .ex .md, .rev .ex .md p { word-break: keep-all; }
 .rev .ex { border: 0; padding: 0; }
 .rev-log { word-break: keep-all; }
 .exs h2 small { color: var(--muted); font-size: 0.92rem; font-weight: 500; margin-left: 8px; letter-spacing: 0; }
@@ -994,6 +996,9 @@ const USED_IN = {};
 PROJECTS.forEach(p => p.steps.forEach((st, i) => st.ids.forEach(id => { (USED_IN[id] = USED_IN[id] || []).push({ p, i }); })));
 const STATUS = ["미학습", "학습 중", "완료"];
 const INTERVALS = [1, 3, 7, 21, 60];
+// 필기 글 이름표: [id, 제목, 한 줄, 분, 과목, 절]
+const X_SECS = [["x-bigo","빅오: 데이터가 10배면 시간은 몇 배?","같은 일을 하는 코드 두 개가 있어요. 데이터가 커질 때 어느 쪽이 버틸지 미리 알 수 있을까요?",8,"algo",1],["x-recur","재귀와 이분 탐색: 문제를 줄여 가요","거래 100만 건에서 날짜 하나를 찾는데 20번만 보면 된대요. 어떻게 그럴 수 있을까요?",7,"algo",2],["x-sort","정렬: 퀵 정렬과 병합 정렬의 차이","평균 속도는 둘이 비슷해요. 그런데 왜 하나만 어떤 자료에서 크게 느려질까요?",9,"algo",3],["x-stack","스택·큐·트리: 어떤 순서로 꺼낼까요","은행 창구는 먼저 온 사람부터 불러요. 되돌리기 버튼은 마지막에 한 일부터 지워요. 이 차이가 자료구조예요.",7,"algo",4],["x-heap","힙: 가장 큰 값만 빨리 꺼내기","연체액 상위 10명만 필요해요. 100만 명을 모두 정렬해야 할까요?",7,"algo",5],["x-hash","해시: 찾지 않고 바로 가요","고객 100만 명 중 한 명을 찾는데 거의 한 번에 끝나요. 이름표로 자리를 계산하기 때문이에요.",7,"algo",6],["x-graph","그래프와 탐색: BFS와 DFS","의심 계좌 하나를 찾았어요. 돈이 오간 계좌를 어떤 순서로 살펴보면 좋을까요?",7,"algo",7],["x-mst","최소 신장 트리: 가장 싸게 모두 잇기","지점 여섯 곳을 전용선으로 이어야 해요. 모두 이어지기만 하면 될 때, 가장 싼 방법은 무엇일까요?",7,"algo",8],["x-short","최단 경로: 다익스트라 표 채우기","본점에서 각 지점까지 가장 빨리 가는 길을 찾아요. 표 한 장을 차례로 채우면 끝나요.",8,"algo",9],["x-dp","동적 계획법: 답을 적어 두고 다시 써요","1원, 4원, 6원짜리로 8원을 만들어요. 큰 것부터 고르면 세 개인데, 두 개로도 돼요.",7,"algo",10],["n-layer","계층과 장비: 데이터가 옆 컴퓨터까지 가는 길","메시지 하나를 보내는데 왜 계층을 나눠 놓았을까요? 봉투를 여러 겹 싸는 일이라고 생각하면 쉬워요.",6,"cs",1],["n-addr","IP 주소: 서브넷 나누고 길 찾기","주소 256개를 부서 세 곳에 나눠 줘야 해요. 남기지도 모자라지도 않게 자르는 법이 있어요.",8,"cs",2],["n-tcp","TCP와 UDP: 믿고 보낼까, 빨리 보낼까","이체 요청은 하나도 빠지면 안 돼요. 영상 통화는 조금 빠져도 바로 와야 해요. 그래서 배달 방법이 둘이에요.",7,"cs",3],["n-dns","DNS와 웹: 주소창에 이름을 치면","사람은 이름을 기억하고 컴퓨터는 숫자를 써요. 그 사이를 이어 주는 전화번호부가 DNS예요.",7,"cs",4],["d-sql","SQL: 표에 정확하게 물어보기","지점별로 대출이 두 건 이상인 곳만 뽑아 보세요. 답은 짧지만 WHERE와 HAVING을 헷갈리면 틀려요.",8,"cs",5],["d-norm","정규화: 같은 말을 두 번 적지 않기","고객 등급을 고쳤는데 어떤 줄은 옛 등급 그대로예요. 한 표에 너무 많은 이야기를 담아서 생긴 일이에요.",6,"cs",6],["d-tx","트랜잭션: 이체가 반만 되면 안 돼요","내 계좌에서 돈은 빠졌는데 친구 계좌에는 안 들어갔다면? 이런 일을 막는 약속이 트랜잭션이에요.",6,"cs",7],["s-crypto","암호: 열쇠를 어떻게 나눌까","자물쇠는 튼튼한데 열쇠를 보낼 길이 안전하지 않아요. 그 고민에서 공개키가 나왔어요.",5,"cs",8],["s-attack","공격과 방어: 어디가 뚫리는지 알기","공격 이름을 외우기보다 '무엇을 속였는지'를 보세요. 막는 방법이 따라 나와요.",7,"cs",9],["e-dev","개발 방법과 일정: 언제 끝날까","\"언제 끝나요?\"에 감으로 답하면 늘 늦어요. 일을 잇고 가장 긴 길을 찾으면 숫자로 답할 수 있어요.",6,"cs",10],["e-design","설계와 테스트: 고치기 쉬운 코드","이자 계산 하나를 고쳤는데 로그인 화면이 깨졌어요. 모듈끼리 너무 얽혀 있어서 그래요.",7,"cs",11],["o-sched","운영체제: 누구부터 일할까","창구는 하나인데 손님은 여럿이에요. 어떤 순서로 부르느냐에 따라 기다리는 시간이 달라져요.",9,"cs",12],["o-mem","메모리: 책상은 좁고 책장은 멀어요","자주 보는 책만 책상에 둬요. 자리가 없으면 무엇을 치울지 정해야 해요. 그게 페이지 교체예요.",7,"cs",13],["p-lang","프로그래밍 언어: 출력 결과 맞히기","코드를 눈으로 따라가는 문제는 함정 자리가 정해져 있어요. 그 자리만 알면 점수가 돼요.",9,"cs",14],["a-arch","컴퓨터 구조: 빠른 것과 큰 것 사이","빠른 메모리는 비싸고 작아요. 큰 저장 장치는 느려요. 둘을 겹쳐 쓰는 방법이 컴퓨터 구조의 핵심이에요.",6,"cs",15],["i-ai","인공지능: 계산해서 답하는 문제","기출에서는 개념을 말로 설명하고, 작은 숫자로 직접 계산해요. 자주 나온 계산을 모았어요.",8,"cs",16],["f-joint","결합분포와 조건부 기댓값","두 가지를 한꺼번에 볼 때 쓰는 표예요. 표 하나로 평균, 분산, 독립까지 다 구해요.",7,"stat",1],["f-dist","분포와 적률생성함수","자주 나오는 분포는 이야기로 외워요. 평균과 분산은 적률생성함수로 한 번에 구해요.",9,"stat",2],["f-order","순서통계량: 가장 큰 값과 작은 값","자료를 크기순으로 세우고 그중 하나를 봐요. 가장 큰 값은 \"모두가 이하\"로 바꿔 생각해요.",6,"stat",3],["f-limit","큰 수의 법칙과 중심극한정리","표본이 커지면 평균은 참값에 가까워지고, 흔들리는 모양은 정규분포가 돼요.",7,"stat",4],["g-mle","최대우도추정","\"지금 본 자료가 가장 나올 법한 모수\"를 골라요. 해마다 나온 주제예요.",8,"stat",5],["g-good","좋은 추정량을 고르는 기준","추정량이 여러 개면 무엇을 골라야 할까요? 치우침과 흔들림을 함께 봐요.",7,"stat",6],["g-bayes","베이즈 추정","원래 알던 것에 새 자료를 더해 생각을 고쳐요. 답이 숫자 하나가 아니라 분포로 나와요.",9,"stat",7],["h-test","가설검정과 신뢰구간","우연이라고 하기엔 너무 큰 차이인지 따져요. 두 가지 실수와 검정력까지 한 그림으로 봐요.",7,"stat",8],["h-best","가장 좋은 검정 찾기","같은 유의수준이면 검정력이 가장 큰 검정이 좋아요. 두 가설의 우도를 견주면 찾을 수 있어요.",8,"stat",9],["r-ols","회귀의 이론: 최소제곱과 F검정","손계산, 행렬 유도, 검정을 이어서 봐요. 거의 해마다 나온 주제예요.",9,"stat",10],["r-ridge","다중공선성과 능형회귀","설명변수끼리 너무 닮으면 계수가 흔들려요. 조금 치우치는 대신 덜 흔들리게 해요.",8,"stat",11],["r-logit","로지스틱 회귀와 계산 통계","답이 예·아니요일 때의 회귀예요. 공식이 없어서 컴퓨터로 되풀이해 풀어요.",9,"stat",12],["w-anova","실험계획과 분산분석","여러 방법의 평균이 다른지 봐요. 표를 채우는 순서만 익히면 점수가 나와요.",9,"stat",13],["w-sample","표본조사: 어떻게 뽑을까","다 조사할 수 없을 때 누구를 몇 명 뽑을지 정해요. 층화추출 계산이 거의 해마다 나왔어요.",8,"stat",14],["t-arma","시계열: AR, MA, ARMA","어제가 오늘에 얼마나 남아 있는지 봐요. 자기상관을 구하는 계산이 자주 나와요.",10,"stat",15],["t-unit","단위근, 공적분, 변동성","끝없이 떠도는 시계열을 다루는 법이에요. 금융 자료에서 특히 중요해요.",10,"stat",16],["m-multi","다변량 정규분포와 주성분분석","여러 변수를 한꺼번에 봐요. 하나를 알면 다른 하나를 얼마나 알 수 있는지, 가장 많이 퍼진 방향은 어디인지 찾아요.",10,"stat",17]].map(([id, title, gist, min, sub, no]) => ({ id, title, gist, min, sub, no, x: true }));
+const XBY = Object.fromEntries(X_SECS.map(x => [x.id, x]));
 const DAY = 86400000;
 
 /* ───────── 튜터 지침 ───────── */
@@ -1075,7 +1080,7 @@ const NOTES = {}, noteDirty = {}, noteTimer = {}, noteLoaded = {};
 let showNotes = false;
 const LS_KEY = "da-track-state-v1";
 function todayStr(d = new Date()) { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
-const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false, res: {}, guess: {} }, proj: {}, exam: { read: {}, ex: {}, ans: {}, rub: {}, last: null }, papers: { read: {}, last: null } });
+const blankState = () => ({ v: 1, startedAt: todayStr(), progress: {}, reviews: {}, logs: [], notion: null, book: { read: {}, notes: {}, ex: {}, last: null, easy: true, mustOnly: false, res: {}, guess: {} }, proj: {}, exam: { read: {}, ex: {}, ans: {}, rub: {}, last: null, res: {}, guess: {}, rev: {} }, papers: { read: {}, last: null } });
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 function normalize(s) {
@@ -1091,7 +1096,7 @@ function normalize(s) {
     book: s.book && typeof s.book === "object"
       ? { read: { ...(s.book.read || {}) }, notes: { ...(s.book.notes || {}) }, ex: JSON.parse(JSON.stringify(s.book.ex || {})), last: typeof s.book.last === "string" ? s.book.last : null, easy: s.book.easy !== false, mustOnly: s.book.mustOnly === true, myans: { ...(s.book.myans || {}) }, ct: { ...(s.book.ct || {}) }, how: s.book.how !== false, res: JSON.parse(JSON.stringify(s.book.res || {})), guess: { ...(s.book.guess || {}) } }
       : b.book,
-    exam: (e => ({ read: { ...(e.read || {}) }, ex: JSON.parse(JSON.stringify(e.ex || {})), ans: { ...(e.ans || {}) }, rub: JSON.parse(JSON.stringify(e.rub || {})), last: typeof e.last === "string" ? e.last : null }))(s.exam && typeof s.exam === "object" ? s.exam : {}),
+    exam: (e => ({ read: { ...(e.read || {}) }, ex: JSON.parse(JSON.stringify(e.ex || {})), ans: { ...(e.ans || {}) }, rub: JSON.parse(JSON.stringify(e.rub || {})), last: typeof e.last === "string" ? e.last : null, res: JSON.parse(JSON.stringify(e.res || {})), guess: { ...(e.guess || {}) }, rev: JSON.parse(JSON.stringify(e.rev || {})) }))(s.exam && typeof s.exam === "object" ? s.exam : {}),
     papers: (p => ({ read: { ...(p.read || {}) }, last: typeof p.last === "string" ? p.last : null }))(s.papers && typeof s.papers === "object" ? s.papers : {}),
     proj: s.proj && typeof s.proj === "object" ? JSON.parse(JSON.stringify(s.proj)) : {},
   };
@@ -1476,7 +1481,10 @@ function expectedDone() {
   for (let month = 1; month <= 24; month++) exp += CONCEPTS.filter(c => isMust(c) && c.month === month).length * Math.min(1, Math.max(0, m - (month - 1)));
   return Math.round(exp);
 }
-function dueReviews() { const now = Date.now(); return Object.entries(state.reviews).filter(([id, r]) => BY_ID[id] && !r.mastered && r.due <= now).map(([id, r]) => ({ c: BY_ID[id], r })); }
+// 기록은 교재(state.book·state.reviews)와 필기(state.exam)에 따로 두고, 복습할 때만 함께 본다
+const shelf = id => XBY[id] ? state.exam : state.book, revs = id => XBY[id] ? state.exam.rev : state.reviews;
+const allRevs = () => [...Object.entries(state.reviews).filter(([id]) => BY_ID[id]), ...Object.entries(state.exam.rev).filter(([id]) => XBY[id])].map(([id, r]) => ({ c: BY_ID[id] || XBY[id], r }));
+function dueReviews() { const now = Date.now(); return allRevs().filter(({ r }) => !r.mastered && r.due <= now).sort((a, b) => a.r.due - b.r.due); }
 const dayAfter = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return +d; };
 const dayText = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 function setStatus(id, s) {
@@ -1701,7 +1709,7 @@ function readingQueue() {
 }
 function viewHome() {
   const list = readingQueue(), cur = list[0], due = dueReviews();
-  const item = (c, on) => h("button", { class: "hitem", onclick: on }, h("b", null, c.title), h("span", null, c.gist), h("small", null, `${volOf(c) + 1}권 · ${MINS[c.id] || 10}분`));
+  const item = (c, on) => h("button", { class: "hitem", onclick: on }, h("b", null, c.title), h("span", null, c.x ? lineMd(c.gist) : c.gist), h("small", null, c.x ? "필기 · 문제 하나" : `${volOf(c) + 1}권 · ${MINS[c.id] || 10}분`));
   const feat = cur ? h("button", { class: "feat", style: coverVars(volOf(cur)), onclick: () => openBook(cur.id) },
       h("div", { class: "feat-t" }, h("span", { class: "k" }, `${state.book.last ? "이어서 읽기" : "여기서 시작해요"} · ${volOf(cur) + 1}권 ${secNo(cur)}`),
         h("h1", null, cur.title), h("p", null, cur.gist), h("span", { class: "go" }, `${MINS[cur.id] || 10}분 읽기`)), coverArt(volOf(cur)))
@@ -2189,22 +2197,35 @@ async function ansLoadCloud(cid) {
     ansFlush(cid);
   } catch { delete ansLoaded[cid]; }
 }
-const resOf = id => state.book.res[id] || {};
+const resOf = id => shelf(id).res[id] || {};
 function setRes(id, k, v) {
-  (state.book.res[id] || (state.book.res[id] = {}))[k] = v;
-  const done = new Set(state.book.ex[id] || []); done.add(k); state.book.ex[id] = [...done].sort((a, b) => a - b);
+  const B = shelf(id); (B.res[id] || (B.res[id] = {}))[k] = v;
+  const done = new Set(B.ex[id] || []); done.add(k); B.ex[id] = [...done].sort((a, b) => a - b);
   save(); settle(id);
 }
 // 완료 = 다 읽었어요 + 앞의 세 문제
 const firstDone = id => [0, 1, 2].every(k => k in resOf(id));
-function settle(id) { if (state.book.read[id] && statusOf(id) !== 2 && firstDone(id)) setStatus(id, 2); }
+const doneOf = id => XBY[id] ? !!state.exam.read[id] && firstDone(id) : statusOf(id) === 2;
+function settle(id) { if (!XBY[id] && state.book.read[id] && statusOf(id) !== 2 && firstDone(id)) setStatus(id, 2); }
 function readMark(id, on) {
+  if (XBY[id]) {
+    const E = state.exam, r = E.rev[id];
+    if (on) { E.read[id] = todayStr(); if (!r) E.rev[id] = { step: 0, due: dayAfter(1) }; }
+    else { delete E.read[id]; if (r && !r.step && !firstDone(id)) delete E.rev[id]; }
+    save(); return;
+  }
   bookMark(id, on);
   if (on) {
     if (statusOf(id) === 0) setStatus(id, 1);
     if (!state.reviews[id]) { state.reviews[id] = { step: 0, due: dayAfter(1) }; save(); }
     settle(id);
   } else if (statusOf(id) !== 2 && state.reviews[id] && !state.reviews[id].step) { delete state.reviews[id]; save(); }
+}
+// '다 읽었어요' 아래 안내
+function readNote(id) {
+  const r = revs(id)[id], done = doneOf(id);
+  return !shelf(id).read[id] ? "누르면 내일부터 복습에 나와요. 문제는 건너뛰어도 괜찮아요."
+    : (done ? "완료했어요. " : "") + (!r ? "" : r.mastered ? "장기 기억으로 넘어갔어요." : r.due <= Date.now() ? "오늘 복습할 글이에요." : `다음 복습은 ${dayText(r.due)}이에요.`) + (done ? "" : ` ${XBY[id] ? "" : "앞의 "}세 문제를 풀면 '완료'로 바뀌어요.`);
 }
 const ASK_HINT = { "코드": "기억나는 만큼 코드를 써 봐요", "계산": "식과 답을 한 줄로 써 봐요", "비평": "어디가 문제인지 한 줄로 써 봐요", "시나리오": "목표 → 가설 → 데이터 → 분석 → 제안 → 위험 순서로 써 봐요" };
 // 문제 카드. o = { id, k, no, e, get, set, mark, grade(ok), review }. 한 줄 쓰거나 '모르겠어요'를 눌러야 풀이가 열린다
@@ -2236,30 +2257,31 @@ function askCard(o) {
 }
 // 교재의 연습 문제: 예상 고르기 → 세 문제 → 예상과 실제 견주기
 function exBlock(c, B, footPaint) {
-  const id = c.id, old = new Set(state.book.ex[id] || []), cnt = h("small");
+  const id = c.id, S = shelf(id), name = c.x ? "짧은 문제" : "연습 문제", old = new Set(S.ex[id] || []), cnt = h("small");
   const box = h("div", { class: "guess" }), out = h("p", { class: "guess-out", role: "status", hidden: true });
-  const nums = [0, 1, 2, 3].map(n => h("button", { class: "btn", type: "button", onclick: () => { state.book.guess[id] = n; save(); paint(); } }, `${n}개`));
-  if (!firstDone(id) || id in state.book.guess) box.append(h("b", null, "앞의 세 문제 중 몇 개 맞힐까요?"), h("p", { class: "muted small" }, "풀기 전에 골라 두면 다 푼 뒤에 실제와 견줘 봐요. 안 고르고 풀어도 괜찮아요."), h("div", { class: "row", role: "group", "aria-label": "예상 개수" }, ...nums));
+  const other = B.exercises.length > 3 ? "복습에서는 다른 문제가 나와요." : "복습에서 한 번 더 풀어 봐요.";
+  const nums = [0, 1, 2, 3].map(n => h("button", { class: "btn", type: "button", onclick: () => { S.guess[id] = n; save(); paint(); } }, `${n}개`));
+  if (!firstDone(id) || id in S.guess) box.append(h("b", null, `${B.exercises.length > 3 ? "앞의 " : ""}세 문제 중 몇 개 맞힐까요?`), h("p", { class: "muted small" }, "풀기 전에 골라 두면 다 푼 뒤에 실제와 견줘 봐요. 안 고르고 풀어도 괜찮아요."), h("div", { class: "row", role: "group", "aria-label": "예상 개수" }, ...nums));
   function paint() {
-    const r = resOf(id), g = state.book.guess[id], n = [0, 1, 2].filter(k => r[k] === 1).length, started = [0, 1, 2].some(k => k in r);
+    const r = resOf(id), g = S.guess[id], n = [0, 1, 2].filter(k => r[k] === 1).length, started = [0, 1, 2].some(k => k in r);
     nums.forEach((b, i) => { b.setAttribute("aria-pressed", String(g === i)); b.disabled = started; });
-    const t = (state.book.ex[id] || []).length; cnt.textContent = t ? `${t}개 풀었어요` : "";
+    const t = (S.ex[id] || []).length; cnt.textContent = t ? `${t}개 풀었어요` : "";
     out.hidden = !firstDone(id);
     if (!out.hidden) out.replaceChildren(h("b", null, g === undefined ? `세 문제 중 ${n}개 맞았어요` : `예상 ${g}개, 실제 ${n}개`),
-      h("span", null, g === undefined ? (n === 3 ? "잘 알고 있어요. 복습에서는 다른 문제가 나와요." : "틀린 문제는 복습에서 먼저 나와요.")
-        : g > n ? "안다고 느낀 것보다 덜 기억났어요. 틀린 곳의 본문을 다시 보고, 복습에서 한 번 더 풀어 봐요." : g < n ? "생각보다 잘 알고 있어요." : n === 3 ? "내 실력을 정확히 봤어요. 복습에서는 다른 문제가 나와요." : "내 실력을 정확히 봤어요. 틀린 문제는 복습에서 먼저 나와요."));
+      h("span", null, g === undefined ? (n === 3 ? "잘 알고 있어요. " + other : "틀린 문제는 복습에서 먼저 나와요.")
+        : g > n ? "안다고 느낀 것보다 덜 기억났어요. 틀린 곳의 본문을 다시 보고, 복습에서 한 번 더 풀어 봐요." : g < n ? "생각보다 잘 알고 있어요." : n === 3 ? "내 실력을 정확히 봤어요. " + other : "내 실력을 정확히 봤어요. 틀린 문제는 복습에서 먼저 나와요."));
     footPaint();
   }
   const cards = B.exercises.map((e, k) => {
     const sc = e.kind === "시나리오", key = id + "#" + k;
-    return askCard({ id, k, e, no: `${secNo(c)}-${k + 1}`, get: () => sc ? (state.book.myans || {})[key] || "" : ansGet(id).a[k] || "",
+    return askCard({ id, k, e, no: c.x ? `문제 ${k + 1}` : `${secNo(c)}-${k + 1}`, get: () => sc ? (state.book.myans || {})[key] || "" : ansGet(id).a[k] || "",
       set: v => { if (sc) { (state.book.myans = state.book.myans || {})[key] = v; save(); } else ansSet(id, k, v); },
       mark: () => k in resOf(id) ? resOf(id)[k] : old.has(k) ? "old" : undefined, grade: ok => { setRes(id, k, ok ? 1 : 0); paint(); } });
   });
   const rest = [...old].some(k => k > 2) ? [] : cards.slice(3);
   const more = rest.length ? h("button", { class: "btn exmore", type: "button", onclick: () => { more.replaceWith(...rest); rest.forEach(x => mathQueue.push(x)); typesetMath(); rest[0].querySelector("textarea").focus({ preventScroll: true }); } }, `문제 ${rest.length}개 더 풀기`) : null;
   paint(); ansLoadCloud(id);
-  return h("section", { class: "bsec exs", "data-sec": "연습 문제" }, h("h2", null, "연습 문제", cnt), box.firstChild ? box : null, ...cards.slice(0, 3), out, ...(rest.length ? [] : cards.slice(3)), more);
+  return h("section", { class: "bsec exs", "data-sec": name }, h("h2", null, name, cnt), box.firstChild ? box : null, ...cards.slice(0, 3), out, ...(rest.length ? [] : cards.slice(3)), more);
 }
 /* ───────── 교재 메모 ───────── */
 const noteRef = cid => cloud.db.doc(`data/users/${cloud.uid}/note-${cid}`);
@@ -2470,9 +2492,7 @@ function viewBook() {
   const i = BOOK_SECS.indexOf(c), prev = BOOK_SECS.slice(0, i).filter(isMust).pop(), next = BOOK_SECS.slice(i + 1).find(isMust);
 
   const footNote = h("p", { class: "muted small read-note", role: "status" });
-  const footPaint = () => { const r = state.reviews[c.id];
-    footNote.textContent = !state.book.read[c.id] ? "누르면 내일부터 복습에 나와요. 문제는 건너뛰어도 괜찮아요."
-      : (statusOf(c.id) === 2 ? "완료했어요. " : "") + (!r ? "" : r.mastered ? "장기 기억으로 넘어갔어요." : r.due <= Date.now() ? "오늘 복습할 글이에요." : `다음 복습은 ${dayText(r.due)}이에요.`) + (statusOf(c.id) === 2 ? "" : " 앞의 세 문제를 풀면 '완료'로 바뀌어요."); };
+  const footPaint = () => { footNote.textContent = readNote(c.id); };
   // 본문
   const head = h("div", { class: "chap-head" },
     h("p", { class: "meta" }, `${vol}권 ${secNo(c)} · ${MINS[c.id] || 10}분 · `, h("b", null, isMust(c) ? "필수" : "선택"), read ? (statusOf(c.id) === 2 ? " · 완료 ✓" : " · 읽음 ✓") : ""),
@@ -3408,7 +3428,7 @@ async function loadExam() {
   examLoad = "loading";
   try { EXAM = (await Promise.all(EXAM_SUB.map(async b => { const r = await fetch(`exam/${b.id}.json`, { cache: "no-cache" }); if (!r.ok) throw new Error(String(r.status)); return (await r.json()).secs.map((x, i) => ({ ...x, sub: b.id, no: i + 1 })); }))).flat(); examLoad = "ok"; }
   catch { examLoad = "none"; }
-  if (current === "exam") render();
+  if (current === "exam" || current === "review") render();
 }
 const openExam = id => go("exam", { sec: id });
 // 한국은행 채용 누리집에 공개된 컴퓨터공학·통계학 문항을 직접 세었다. 문항은 옮기지 않고 주제와 연도만 적는다
@@ -3422,33 +3442,33 @@ function viewExam() {
   const L = EXAM.filter(s => s.sub === x.sub), i = L.indexOf(x), next = L[i + 1], prev = L[i - 1], read = !!E.read[x.id], parts = splitDeep(richMd(x.body), x.id);
   const show = (box, btn, a, b) => { box.hidden = !box.hidden; btn.textContent = box.hidden ? a : b; if (!box.hidden) { mathQueue.push(box); typesetMath(); } };
   const flip = (key, bag, k, on) => { const v = new Set(bag[key] || []); if (on) v.add(k); else v.delete(k); bag[key] = [...v].sort((a, b) => a - b); save(); };
-  const quiz = x.quiz.map((e, k) => {
-    const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(e.a)), on = (E.ex[x.id] || []).includes(k);
-    const card = h("div", { class: "ex" + (on ? " done" : "") }, h("div", { class: "ex-head" }, h("b", null, `문제 ${k + 1}`)), richMd(e.q),
-      h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", onclick: ev => show(ans, ev.currentTarget, "풀이 보기", "풀이 접기") }, "풀이 보기"),
-        h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: on, onchange: ev => { flip(x.id, E.ex, k, ev.target.checked); card.classList.toggle("done", ev.target.checked); } }), "풀었어요")), ans);
-    return card;
-  });
+  const note = h("p", { class: "muted small read-note", role: "status" }), notePaint = () => { note.textContent = readNote(x.id); };
   const write = x.write.map((e, k) => {
-    const key = x.id + "#" + k, ta = h("textarea", { class: "memo-ta", rows: 6, maxlength: 3000, placeholder: "시험지에 쓰듯이 문장으로 적어 봐요. 쓰는 대로 저장돼요.", "aria-label": `서술형 ${k + 1} 내 답안`, oninput: ev => { E.ans[key] = ev.target.value; save(); } });
+    const key = x.id + "#" + k, ta = h("textarea", { class: "memo-ta", rows: 6, maxlength: 3000, placeholder: "시험지에 쓰듯이 문장으로 적어 봐요. 쓰는 대로 저장돼요.", "aria-label": `서술형 ${k + 1} 내 답안`, oninput: ev => { E.ans[key] = ev.target.value; save(); gate(); } });
     ta.value = E.ans[key] || "";
     const score = h("p", { class: "x-score", role: "status" }), paint = () => { const n = (E.rub[key] || []).length; score.textContent = n === e.c.length ? `기준 ${n}개를 모두 담았어요` : `기준 ${e.c.length}개 중 ${n}개를 담았어요`; };
     const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "모범 답안"), richMd(e.a), h("span", { class: "eyebrow" }, "내 답안에 있는 것만 표시해요"),
       ...e.c.map((c, j) => h("label", { class: "toggle x-rub" }, h("input", { type: "checkbox", checked: (E.rub[key] || []).includes(j), onchange: ev => { flip(key, E.rub, j, ev.target.checked); paint(); } }), h("span", null, c))), score);
-    paint();
+    // 내 답을 쓰거나 '모르겠어요'를 눌러야 모범 답안이 열린다. 전에 채점해 둔 답은 바로 열 수 있다
+    let gave = !!(E.rub[key] || []).length;
+    const turn = () => { show(ans, open, "모범 답안과 채점 기준 보기", "모범 답안 접기"); open.setAttribute("aria-expanded", String(!ans.hidden)); };
+    const open = h("button", { class: "btn", type: "button", "aria-expanded": "false", onclick: turn }, "모범 답안과 채점 기준 보기");
+    const skip = h("button", { class: "btn quiet", type: "button", onclick: () => { gave = true; gate(); turn(); } }, "모르겠어요"), hint = h("span", { class: "muted small ex-hint" }, "내 답을 쓰면 모범 답안이 열려요");
+    const gate = () => { const can = gave || !!ta.value.trim(); if (!can && !ans.hidden) turn(); open.disabled = !can; skip.hidden = hint.hidden = can; };
+    paint(); gate();
     return h("div", { class: "ex" }, h("div", { class: "ex-head" }, h("b", null, `서술형 ${k + 1}`)), richMd(e.q), ta,
-      h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", onclick: ev => show(ans, ev.currentTarget, "모범 답안과 채점 기준 보기", "모범 답안 접기") }, "모범 답안과 채점 기준 보기")), ans);
+      h("div", { class: "row" }, open, skip, hint), ans);
   });
   const art = h("article", { class: "chap x-chap" },
     h("div", { class: "intro" }, h("section", null, h("h2", null, "이럴 때 써요"), h("ul", null, ...x.use.map(u => h("li", null, lineMd(u))))), h("section", { class: "easybox" }, h("h2", null, "쉽게 말하면"), h("p", null, lineMd(x.easy)))),
     h("section", { class: "x-terms" }, h("h2", null, "처음 보는 말"), h("dl", null, ...x.terms.map(([a, b]) => h("div", null, h("dt", null, a), h("dd", null, b))))),
     parts.main,
     h("section", { class: "bsec", "data-sec": "흔한 실수" }, h("h2", null, "흔한 실수"), richMd(x.miss)),
-    h("section", { class: "bsec exs", "data-sec": "짧은 문제" }, h("h2", null, "짧은 문제"), ...quiz),
+    exBlock(XBY[x.id], { exercises: x.quiz }, notePaint),
     h("section", { class: "bsec exs", "data-sec": "서술형 연습" }, h("h2", null, "서술형 연습"), h("p", { class: "muted x-lead" }, "먼저 직접 써 보고, 모범 답안과 견줘 봐요."), ...write),
     parts.nd ? h("details", { class: "fold deepbox", "data-sec": "심화 보기", ontoggle: ev => { if (ev.currentTarget.open) { mathQueue.push(parts.deep); typesetMath(); } } }, h("summary", null, h("b", null, "심화 보기"), h("small"), h("span", null, `더 깊이 ${parts.nd}개. 처음엔 건너뛰어도 괜찮아요`)), h("div", { class: "fold-b" }, parts.deep)) : null,
     h("div", { class: "stack", style: "gap:24px" },
-      h("div", null, h("button", { class: read ? "btn" : "btn primary", type: "button", onclick: () => { if (read) delete E.read[x.id]; else E.read[x.id] = todayStr(); save(); const y = window.scrollY; render(); window.scrollTo(0, y); } }, read ? "읽음 취소" : "다 읽었어요 ✓")),
+      h("div", null, h("button", { class: read ? "btn" : "btn primary", type: "button", onclick: () => { readMark(x.id, !read); const y = window.scrollY; render(); window.scrollTo(0, y); } }, read ? "읽음 취소" : "다 읽었어요 ✓"), note),
       next ? h("button", { class: "next", type: "button", onclick: () => openExam(next.id) }, h("small", null, `다음 글 · ${i + 2}절 · ${next.min}분`), h("b", null, next.t), h("span", null, next.g)) : null,
       h("div", { class: "book-nav" }, prev ? h("button", { class: "btn quiet", type: "button", onclick: () => openExam(prev.id) }, `← 이전 글: ${prev.t}`) : h("span"))));
   const heads = [...art.querySelectorAll(":scope > .md > h3"), ...art.querySelectorAll(":scope > [data-sec]")];
@@ -3456,11 +3476,11 @@ function viewExam() {
     h("details", { class: "local", open: window.innerWidth > 900 }, h("summary", null, "이 글의 목차"), ...heads.map(el => { const b = h("button", { type: "button", onclick: () => el.scrollIntoView({ block: "start" }) }, el.dataset.sec || el.textContent); b._el = el; return b; })),
     h("div", { class: "tools" }, h("button", { class: "btn quiet", type: "button", onclick: () => go("exam") }, "필기 대비 목차")));
   setTimeout(() => { typesetMath(); spy(); }, 0);
-  return [h("div", { class: "book" }, h("div", { class: "chap-head" }, h("p", { class: "meta" }, `${examSubject().t} · ${i + 1}절 · ${x.min}분`, read ? " · 읽음 ✓" : ""), h("h1", null, x.t), h("p", { class: "sub" }, lineMd(x.g))), rail, art)];
+  return [h("div", { class: "book" }, h("div", { class: "chap-head" }, h("p", { class: "meta" }, `${examSubject().t} · ${i + 1}절 · ${x.min}분`, read ? (doneOf(x.id) ? " · 완료 ✓" : " · 읽음 ✓") : ""), h("h1", null, x.t), h("p", { class: "sub" }, lineMd(x.g))), rail, art)];
 }
 function examHome(E) {
   const B = examSubject(), L = EXAM.filter(s => s.sub === B.id), cnt = b => EXAM.filter(s => s.sub === b.id && E.read[s.id]).length, n = cnt(B), cur = L.find(s => s.id === E.last && !E.read[s.id]) || L.find(s => !E.read[s.id]);
-  const item = s => h("button", { class: "hitem", type: "button", onclick: () => openExam(s.id) }, h("b", null, s.t), h("span", null, lineMd(s.g)), h("small", null, `${s.no}절 · ${s.min}분${E.read[s.id] ? " · 읽음 ✓" : ""}`));
+  const item = s => h("button", { class: "hitem", type: "button", onclick: () => openExam(s.id) }, h("b", null, s.t), h("span", null, lineMd(s.g)), h("small", null, `${s.no}절 · ${s.min}분${E.read[s.id] ? (doneOf(s.id) ? " · 완료 ✓" : " · 읽음 ✓") : ""}`));
   const groups = B.group ? Object.entries(B.group).map(([k, t]) => [t, L.filter(s => s.id.startsWith(k + "-"))]) : [["", L]];
   setTimeout(() => typesetMath(), 0);
   return [h("div", { class: "page-head" }, h("h1", null, "필기 대비"), h("p", null, "금융 공기업 필기시험의 전공 과목을 따로 모았어요. 읽고, 풀고, 서술형 답안까지 써 봐요."),
@@ -3710,7 +3730,7 @@ JSON 배열만 답하라: [{"q":"문제","a":"모범답안"}]`, { modelTier: "qu
 const revDraft = {}, revLog = [];
 let revPick = null;
 function grade(cid, ok, k) {
-  const r = state.reviews[cid]; if (!r) return;
+  const r = revs(cid)[cid]; if (!r) return;
   if (ok) { r.step += 1; if (r.step >= INTERVALS.length) r.mastered = true; else r.due = dayAfter(INTERVALS[r.step]); }
   else { r.step = 0; r.due = dayAfter(1); }
   if (k !== undefined) r.k = k;
@@ -3719,50 +3739,50 @@ function grade(cid, ok, k) {
 }
 // 틀린 문제 → 안 푼 문제 → 푼 문제를 돌아가며
 function pickEx(id, n) {
-  const R = resOf(id), L = [...Array(n).keys()], old = state.book.ex[id] || [], r = state.reviews[id] || {};
+  const R = resOf(id), L = [...Array(n).keys()], old = shelf(id).ex[id] || [], r = revs(id)[id] || {};
   const wrong = L.find(k => R[k] === 0), fresh = L.find(k => !(k in R) && !old.includes(k));
   return wrong !== undefined ? wrong : fresh !== undefined ? fresh : ((Number.isInteger(r.k) ? r.k : -1) + 1) % n;
 }
 function revCard(c) {
-  const B = BOOK[c.id], qz = quizzes[c.id];
-  if (!B && !bookLoad[c.q]) loadBook(c.q);
-  if (!B && bookLoad[c.q] === "loading") return h("section", { class: "card" }, h("h2", null, c.title), h("p", { class: "muted" }, "문제를 불러오는 중이에요…"));
-  const later = h("button", { class: "btn quiet", type: "button", onclick: () => { state.reviews[c.id].due = dayAfter(1); revPick = null; save(); render(); window.scrollTo(0, 0); } }, "내일 할래요");
+  if (c.x && !examLoad) loadExam();
+  const X = c.x && EXAM && EXAM.find(s => s.id === c.id), B = c.x ? X && { exercises: X.quiz } : BOOK[c.id], qz = quizzes[c.id];
+  if (!c.x && !B && !bookLoad[c.q]) loadBook(c.q);
+  if (!B && (c.x ? examLoad : bookLoad[c.q]) === "loading") return h("section", { class: "card" }, h("h2", null, c.title), h("p", { class: "muted" }, "문제를 불러오는 중이에요…"));
+  const later = h("button", { class: "btn quiet", type: "button", onclick: () => { revs(c.id)[c.id].due = dayAfter(1); revPick = null; save(); render(); window.scrollTo(0, 0); } }, "내일 할래요");
   let main;
   if (B && B.exercises && B.exercises.length) {
     const k = pickEx(c.id, B.exercises.length), e = B.exercises[k], key = c.id + "#" + k, R = resOf(c.id);
-    main = [h("p", { class: "muted small" }, R[k] === 0 ? "지난번에 틀린 문제예요" : k in R || (state.book.ex[c.id] || []).includes(k) ? "전에 푼 문제예요. 기억만으로 다시 풀어 봐요" : "아직 안 푼 문제예요"),
-      askCard({ id: c.id, k, e, review: true, no: `${secNo(c)}-${k + 1}`, get: () => revDraft[key] || "", set: v => { revDraft[key] = v; }, mark: () => undefined,
+    main = [h("p", { class: "muted small" }, R[k] === 0 ? "지난번에 틀린 문제예요" : k in R || (shelf(c.id).ex[c.id] || []).includes(k) ? "전에 푼 문제예요. 기억만으로 다시 풀어 봐요" : "아직 안 푼 문제예요"),
+      askCard({ id: c.id, k, e, review: true, no: c.x ? `문제 ${k + 1}` : `${secNo(c)}-${k + 1}`, get: () => revDraft[key] || "", set: v => { revDraft[key] = v; }, mark: () => undefined,
         grade: ok => { const v = revDraft[key]; if (v && e.kind !== "시나리오") ansSet(c.id, k, v); else if (v) (state.book.myans = state.book.myans || {})[key] = v; delete revDraft[key]; setRes(c.id, k, ok ? 1 : 0); grade(c.id, ok, k); } })];
     ansLoadCloud(c.id);
   } else main = [h("p", null, "이 개념의 뜻과 어디에 쓰는지를 스스로 말해 본 뒤 아래에서 확인해요."),
     h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => grade(c.id, true) }, "기억났어요"), h("button", { class: "btn", type: "button", onclick: () => grade(c.id, false) }, "헷갈려요"))];
-  return h("section", { class: "card rev" }, h("h2", null, c.title), ...main,
-    h("details", null, h("summary", null, "막히면 뜻만 보기"), h("p", { class: "small fg2", style: "margin-top:8px" }, c.gist), h("p", { class: "small muted" }, c.use)),
+  return h("section", { class: "card rev" }, h("h2", null, c.x ? h("span", { class: "pill" }, "필기") : null, c.title), ...main,
+    h("details", null, h("summary", null, "막히면 뜻만 보기"), h("p", { class: "small fg2", style: "margin-top:8px" }, c.x ? lineMd(X ? X.easy : c.gist) : c.gist), c.x ? null : h("p", { class: "small muted" }, c.use)),
     qz && qz.items ? h("div", { class: "stack" }, ...qz.items.map((it, i) => h("div", { class: "stack", style: "gap:4px;border-top:1px dashed var(--line);padding-top:10px" }, h("p", null, h("b", null, `AI 문제 ${i + 1}. `), String(it.q)), h("details", null, h("summary", null, "모범답안 보기"), h("p", { class: "small fg2", style: "margin-top:6px" }, String(it.a || "")))))) : null,
     qz && qz.busy ? h("p", { class: "muted small" }, "문제를 만드는 중이에요…") : null,
     qz && qz.err ? h("p", { class: "note warn" }, qz.err) : null,
-    h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", onclick: () => openBook(c.id) }, "본문 보기"), later,
-      sampleState === "ready" && !(qz && (qz.items || qz.busy)) ? h("button", { class: "btn quiet", type: "button", onclick: () => makeQuiz(c.id) }, "AI 문제 3개 더 받기") : null));
+    h("div", { class: "row" }, h("button", { class: "btn quiet", type: "button", onclick: () => c.x ? openExam(c.id) : openBook(c.id) }, "본문 보기"), later,
+      !c.x && sampleState === "ready" && !(qz && (qz.items || qz.busy)) ? h("button", { class: "btn quiet", type: "button", onclick: () => makeQuiz(c.id) }, "AI 문제 3개 더 받기") : null));
 }
 function viewReview() {
   const due = dueReviews(), cur = due.find(x => x.c.id === revPick) || due[0], rest = due.filter(x => x !== cur);
-  const upcoming = Object.entries(state.reviews).filter(([id, r]) => BY_ID[id] && !r.mastered && r.due > Date.now()).sort((a, b) => a[1].due - b[1].due);
-  const mastered = Object.entries(state.reviews).filter(([id, r]) => BY_ID[id] && r.mastered).length;
-  const miss = BOOK_SECS.filter(c => state.book.read[c.id] && !state.reviews[c.id]);
+  const all = allRevs(), upcoming = all.filter(({ r }) => !r.mastered && r.due > Date.now()).sort((a, b) => a.r.due - b.r.due), mastered = all.filter(({ r }) => r.mastered).length;
+  const miss = [...BOOK_SECS, ...X_SECS].filter(c => shelf(c.id).read[c.id] && !revs(c.id)[c.id]), nameOf = c => (c.x ? "필기 · " : "") + c.title;
   setTimeout(typesetMath, 0);
   return [
     h("div", { class: "page-head" },
       h("h1", null, due.length ? `오늘 복습할 개념 ${due.length}개` : revLog.length ? "오늘 복습을 마쳤어요" : "오늘은 복습할 개념이 없어요"),
-      h("p", null, due.length ? "읽은 글의 문제를 하나씩 다시 풀어요. 맞으면 3일, 7일, 21일, 60일 뒤로 멀어지고, 틀리면 내일 다시 나와요." : revLog.length ? "잘했어요. 다음 복습은 아래 날짜에 나와요." : "교재에서 '다 읽었어요'를 누르면 다음 날부터 그 글의 문제가 나와요.")),
-    revLog.length ? h("p", { class: "note rev-log", role: "status" }, h("b", null, BY_ID[revLog[0].id].title), ` · ${revLog[0].t}`) : null,
+      h("p", null, due.length ? "읽은 글의 문제를 하나씩 다시 풀어요. 맞으면 3일, 7일, 21일, 60일 뒤로 멀어지고, 틀리면 내일 다시 나와요." : revLog.length ? "잘했어요. 다음 복습은 아래 날짜에 나와요." : "교재나 필기 글에서 '다 읽었어요'를 누르면 다음 날부터 그 글의 문제가 나와요.")),
+    revLog.length ? h("p", { class: "note rev-log", role: "status" }, h("b", null, nameOf(BY_ID[revLog[0].id] || XBY[revLog[0].id])), ` · ${revLog[0].t}`) : null,
     cur ? revCard(cur.c) : null,
-    rest.length ? h("section", { class: "bsec" }, h("h2", null, "이어서 풀 개념"), h("div", { class: "row" }, ...rest.map(({ c }) => h("button", { class: "btn", type: "button", onclick: () => { revPick = c.id; render(); window.scrollTo(0, 0); } }, c.title)))) : null,
+    rest.length ? h("section", { class: "bsec" }, h("h2", null, "이어서 풀 개념"), h("div", { class: "row" }, ...rest.map(({ c }) => h("button", { class: "btn", type: "button", onclick: () => { revPick = c.id; render(); window.scrollTo(0, 0); } }, nameOf(c))))) : null,
     miss.length ? h("section", { class: "card" }, h("h3", null, `읽었지만 복습에 없는 글이 ${miss.length}개 있어요`), h("p", { class: "fg2 small" }, "내일부터 하루에 3개씩 나오게 나눠 넣어요."),
-      h("div", null, h("button", { class: "btn", type: "button", onclick: () => { miss.forEach((c, i) => { state.reviews[c.id] = { step: 0, due: dayAfter(1 + Math.floor(i / 3)) }; }); save(); render(); } }, "복습에 넣기"))) : null,
+      h("div", null, h("button", { class: "btn", type: "button", onclick: () => { miss.forEach((c, i) => { revs(c.id)[c.id] = { step: 0, due: dayAfter(1 + Math.floor(i / 3)) }; }); save(); render(); } }, "복습에 넣기"))) : null,
     h("section", { class: "card" },
       h("span", { class: "eyebrow" }, `예정된 복습${mastered ? ` · 장기 기억으로 넘어간 개념 ${mastered}개` : ""}`),
-      upcoming.length ? h("ul", { class: "list" }, ...upcoming.slice(0, 12).map(([id, r]) => h("li", null, `${BY_ID[id].title} · `, h("span", { class: "muted" }, dayText(r.due))))) : h("p", { class: "fg2 small" }, "아직 예정된 복습이 없어요.")),
+      upcoming.length ? h("ul", { class: "list" }, ...upcoming.slice(0, 12).map(({ c, r }) => h("li", null, `${nameOf(c)} · `, h("span", { class: "muted" }, dayText(r.due))))) : h("p", { class: "fg2 small" }, "아직 예정된 복습이 없어요.")),
   ];
 }
 
