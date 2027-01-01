@@ -202,7 +202,7 @@ sub(".x-rub { align-items: flex-start;", """.mock { max-width: 760px; width: 100
 .mock [hidden] { display: none; }
 .mock .ex .link { min-height: 32px; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 .mock .guess-out { margin-top: 24px; gap: 10px; }
-.walk-head h2 { word-break: keep-all; }
+.walk h2, .walk h3 { word-break: keep-all; }
 .mock-run { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; word-break: keep-all; }
 #mocks { scroll-margin-top: 72px; }
 .ex-tips { display: grid; gap: 8px; }
