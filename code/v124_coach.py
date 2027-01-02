@@ -43,12 +43,12 @@ function dayMerge(a, b) { const x = dayRead(a), y = dayRead(b); return JSON.stri
 ''')
 
 # ── 2. 문제 카드: 반쯤 맞았어요, 까닭 고르기, AI 채점 ──
-block("function askCard(o) {\n", "  return card;\n}\n", r'''const WORDY = ["해석", "비평", "설계", "개념"], WHY = ["몰랐어요", "헷갈렸어요", "실수했어요", "문제를 잘못 봤어요"];
+block("function askCard(o) {\n", "  return card;\n}\n", r'''const WORDY = ["해석", "비평", "설계", "개념"], WHY = ["몰랐어요", "헷갈렸어요", "실수했어요"];
 const realAns = t => /[\p{L}\p{N}]/u.test(String(t || "").replace(/[ㄱ-ㅎㅏ-ㅣ]/g, ""));   // 'ㅇ'이나 점만 찍은 것은 답으로 치지 않는다
 // 반쯤 맞았거나 틀린 까닭. 오늘 채점한 문제에만 보인다
 function whyRow(key) {
-  const bs = WHY.map(w => h("button", { class: "chipbtn", type: "button", onclick: () => { daySet(d => { if (d.q[key]) d.q[key][1] = w; }); row.paint(); } }, w));
-  const row = h("div", { class: "row why", role: "group", "aria-label": "틀린 까닭" }, h("span", { class: "ex-q" }, "왜 그랬을까요? 고르면 학습 기록에 남아요"), ...bs);
+  const bs = WHY.map(w => h("button", { type: "button", onclick: () => { daySet(d => { if (d.q[key]) d.q[key][1] = w; }); row.paint(); } }, w));
+  const row = h("div", { class: "why", role: "group", "aria-label": "틀린 까닭" }, h("span", null, "까닭"), ...bs);
   row.paint = () => { const q = dayGet(todayStr()).q[key]; row.hidden = !(q && q[0] < 1); bs.forEach((b, i) => b.setAttribute("aria-pressed", String(!!q && q[1] === WHY[i]))); };
   row.paint(); return row;
 }
@@ -83,12 +83,12 @@ function aiCheck(label, get, ask, show) {
   const paint = () => { btn.hidden = sampleState === "off" || !realAns(get()) || (!busy && last === get()); btn.disabled = busy || sampleState !== "ready"; };
   paint(); return { btn, out, paint, clear: () => { out.replaceChildren(); last = null; } };
 }
-const aiScore = (e, get, got) => aiCheck("AI에게 채점받기", get, t => gradeAsk(e, t), (j, one) => {
+const aiScore = (e, get, got) => aiCheck("AI 채점", get, t => gradeAsk(e, t), (j, one) => {
   const n = Math.round(Number(j.score)); if (j.score === null || j.score === "" || !(n >= 0 && n <= 10)) return null;
   const v = n >= 8 ? 1 : n >= 4 ? 0.5 : 0, good = one(j.good), gap = one(j.gap); got(v, gap);
   return [h("b", null, `10점 중 ${n}점, '${markName(v)}'에 가까워요`), good ? md(good) : null, gap ? md(gap) : null];
 });
-const aiRubric = (e, get, put) => aiCheck("AI에게 채점받기", get, t => gradeAsk(e, t), (j, one) => {
+const aiRubric = (e, get, put) => aiCheck("AI 채점", get, t => gradeAsk(e, t), (j, one) => {
   if (!Array.isArray(j.met)) return null;
   const met = [...new Set(j.met.map(x => Number(x) - 1))].filter(x => e.c[x] !== undefined).sort((a, b) => a - b), good = one(j.good), gap = one(j.gap);
   return [h("b", null, `기준 ${e.c.length}개 중 ${met.length}개가 보여요`), good ? md(good) : null, gap ? md(gap) : null, h("button", { class: "btn", type: "button", onclick: () => put(met) }, "이대로 표시하기")];
@@ -111,9 +111,9 @@ function askCard(o) {
     asking = false; paint(); } });
   const marks = [1, 0.5, 0].map(v => [v, h("button", { class: "btn", type: "button", onclick: () => give(v) }, markName(v))]);
   const ai = aiScore(o.e, () => ta.value, (v, t) => { pick = v; gap = t; paint(); });
-  const ask = h("span", { class: "ex-q" }, "풀이와 견줘 보니 어땠어요?"), sorry = h("span", { class: "ex-q" }, "몰라도 괜찮아요. 풀이를 읽어 두면 복습할 때 다시 나와요."), next = h("button", { class: "btn primary", type: "button", onclick: () => o.grade(0, WHY[0]) }, "읽었어요, 내일 다시 볼게요");
+  const sorry = h("span", { class: "ex-q" }, "몰라도 괜찮아요. 풀이를 읽어 두면 복습할 때 다시 나와요."), next = h("button", { class: "btn primary", type: "button", onclick: () => o.grade(0, WHY[0]) }, "읽었어요, 내일 다시 볼게요");
   const thin = h("p", { class: "muted small" }, "답이 짧아요. 이유까지 쓰면 '맞았어요'를 고를 수 있어요."), why = o.review ? null : whyRow(o.id + "#" + o.k);
-  const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(o.e.a), h("div", { class: "row ex-grade" }, ask, sorry, ...marks.map(m => m[1]), ai.btn, next), thin, ai.out, why);
+  const ans = h("div", { class: "ans", hidden: true }, h("span", { class: "eyebrow" }, "풀이"), richMd(o.e.a), h("div", { class: "row ex-grade", role: "group", "aria-label": "채점" }, sorry, ...marks.map(m => m[1]), ai.btn, next), thin, ai.out, why);
   const card = h("div", { class: "ex" }, h("div", { class: "ex-head" }, h("b", null, o.no), o.e.kind ? h("span", { class: "pill" }, o.e.kind) : null, mark), richMd(o.e.q), ta, h("div", { class: "row" }, open, skip, tip, hint), tips, ans);
   function flip(on) { ans.hidden = !on; open.textContent = on ? "풀이 접기" : "풀이 보기"; open.setAttribute("aria-expanded", String(on)); if (on) { mathQueue.push(ans); typesetMath(); } tip.hidden = on || sampleState === "off" || gaveH.length > 2; }
   function paint() {
@@ -121,7 +121,7 @@ function askCard(o) {
     if (!can && !ans.hidden) flip(false);
     open.disabled = !can; skip.hidden = can; hint.hidden = can;
     tip.hidden = sampleState === "off" || !ans.hidden || gaveH.length > 2; tip.disabled = asking || sampleState !== "ready"; tip.textContent = gaveH.length ? "힌트 하나 더" : "AI 힌트 받기";
-    ask.hidden = blank; sorry.hidden = !blank; next.hidden = !(blank && o.review); thin.hidden = !short; ai.paint();
+    sorry.hidden = !blank; next.hidden = !(blank && o.review); thin.hidden = !short; ai.paint();
     marks.forEach(([n, b]) => { b.hidden = blank; b.disabled = n === 1 && short; b.classList.toggle("pick", pick === n); if (!o.review) b.setAttribute("aria-pressed", String(v === n)); });
     if (why) { why.paint(); if (blank) why.hidden = true; }
     mark.textContent = o.review ? "" : typeof v === "number" ? markSign(v) : v === "old" ? "✓ 전에 풀었어요" : "";
@@ -173,8 +173,8 @@ JSON만 답한다: {"right":"","wrong":"","miss":""}`;
 function finish(id, title, ref, read, mark, note) {
   const cid = sayCid(id), again = () => { mark(!read); const y = window.scrollY; render(); window.scrollTo(0, y); };
   const tell = h("p", { class: "muted small", role: "status", hidden: true }, "한 줄만 써 볼까요? 건너뛰려면 한 번 더 눌러요.");
-  const ta = h("textarea", { class: "memo-ta ex-ta", rows: 2, maxlength: 200, "data-cid": cid, placeholder: "친구에게 말하듯 써 봐요", "aria-label": "이 글을 한 줄로 설명하기", oninput: () => { ansSet(cid, "say-" + id, ta.value); if (read) daySet(d => { d.r[id] = ta.value.trim(); }); tell.hidden = true; paint(); } });
-  const ai = aiCheck("AI에게 확인받기", () => ta.value, t => sayAsk(title, ref, t), (j, one) => {
+  const ta = h("textarea", { class: "memo-ta ex-ta", rows: 2, maxlength: 200, "data-cid": cid, placeholder: "본문을 보지 않고 내 말로 써 봐요", "aria-label": "이 글을 한 줄로 설명하기", oninput: () => { ansSet(cid, "say-" + id, ta.value); if (read) daySet(d => { d.r[id] = ta.value.trim(); }); tell.hidden = true; paint(); } });
+  const ai = aiCheck("AI 확인", () => ta.value, t => sayAsk(title, ref, t), (j, one) => {
     const [r, w, m] = [j.right, j.wrong, j.miss].map(one); if (![j.right, j.wrong, j.miss].some(x => typeof x === "string")) return null;
     return [h("b", null, w ? "고칠 곳이 있어요" : m ? "한 가지만 더 담아 봐요" : "잘 설명했어요"), ...[["맞은 점", r], ["다른 점", w], ["빠진 점", m]].map(([k, t]) => t ? h("p", null, h("b", null, k + " "), t) : null)];
   });
@@ -182,7 +182,7 @@ function finish(id, title, ref, read, mark, note) {
   const paint = () => { btn.textContent = read ? "읽음 취소" : tell.hidden ? "다 읽었어요 ✓" : "건너뛰고 마치기"; ai.paint(); };
   ta.reload = () => { if (document.activeElement !== ta) { ta.value = sayGet(id); paint(); } };
   ta.value = sayGet(id); paint(); ansLoadCloud(cid);
-  return h("section", { class: "say" }, h("h2", null, "한 줄로 설명해 봐요"), h("p", { class: "muted" }, "본문을 보지 않고 내 말로 써요. 학습 기록에 저절로 쌓여요."), ta, tell, ai.out, h("div", { class: "row" }, btn, ai.btn), note);
+  return h("section", { class: "say" }, h("h2", null, "한 줄로 설명해 봐요"), ta, tell, ai.out, h("div", { class: "row" }, btn, ai.btn), note);
 }
 const dayRd = (id, on) => daySet(d => { if (on) d.r[id] = sayGet(id).trim(); else delete d.r[id]; });
 // 답을 아는 AI에게 힌트만 받는다. 문제마다 세 번까지''')
@@ -212,7 +212,7 @@ sub('"틀린 문제가 나온 글을 다시 읽고 복습에서 한 번 더 풀�
 sub('''    const yes = h("button", { class: "btn", type: "button", onclick: () => { S.res[k] = 1; save(); paint(); } }, "맞았어요"), no = h("button", { class: "btn", type: "button", onclick: () => { S.res[k] = 0; save(); paint(); } }, "틀렸어요");''',
     '''    const marks = [1, 0.5, 0].map(n => [n, h("button", { class: "btn", type: "button", onclick: () => { S.res[k] = n; save(); paint(); } }, markName(n))]); let pick;
     const ai = k < 6 ? aiScore(e, () => txt(k), v => { pick = v; paint(); }) : aiRubric(e, () => txt(k), met => { S.rub = met; save(); boxes.forEach((b, j) => { b.firstChild.checked = met.includes(j); }); paint(); });''')
-sub('h("span", { class: "ex-q" }, "풀이와 견줘 보니 어땠어요?"), yes, no) :', 'h("span", { class: "ex-q" }, "풀이와 견줘 보니 어땠어요?"), ...marks.map(x => x[1])) :')
+sub('h("span", { class: "ex-q" }, "풀이와 견줘 보니 어땠어요?"), yes, no) :', '...marks.map(x => x[1])) :')
 sub('richMd(e.a), grade), h("div", null, again));', 'richMd(e.a), grade, h("div", { class: "row" }, ai.btn), ai.out), h("div", null, again));')
 sub("const v = mark(k), has = !!txt(k).trim(); mine.textContent = has ? txt(k) :", "const v = mark(k), has = wrote(k); ai.paint(); mine.textContent = txt(k).trim() ? txt(k) :")
 sub('''grade.hidden = !has; yes.setAttribute("aria-pressed", String(v === 1)); no.setAttribute("aria-pressed", String(v === 0)); tag.textContent = v === 1 ? "✓ 10점" : v === 0 ? "✕ 0점" : "10점 만점"; }''',
@@ -234,18 +234,18 @@ const titleOf = id => (BY_ID[id] || XBY[id] || (PAPERS || []).find(p => p.id ===
 const openAny = id => XBY[id] ? openExam(id) : BY_ID[id] ? openBook(id) : openPaper(id);
 const qPlace = key => { const [id, k] = key.split("#"), x = XBY[id]; return { id, k: +k, name: x ? `${x.title} 문제 ${+k + 1}` : BY_ID[id] ? `${BY_ID[id].title} ${exNo(id, +k)}` : id, open: () => openAny(x || !BY_ID[id] ? id : exPart(id, +k).id) }; };
 const qList = v => Object.entries(v.q).filter(([, q]) => Array.isArray(q)), weakOf = v => qList(v).filter(([, q]) => q[0] < 1);
-const solved = v => { const L = qList(v), n = f => L.filter(([, q]) => f(q[0])).length, half = n(x => x > 0 && x < 1), no = n(x => x === 0); return L.length ? `${L.length}문제 중 ${n(x => x === 1)}개를 맞혔어요${half ? `. 반쯤 맞은 문제는 ${half}개예요` : ""}${no ? `. 틀린 문제는 ${no}개예요` : ""}` : ""; };
+const solved = v => { const L = qList(v), n = L.filter(([, q]) => q[0] === 1).length; return L.length ? `문제 ${L.length}개 중 ${n}개 맞음` : ""; };
 const mockLines = v => Object.entries(v.m).map(([id, x]) => `${(MOCKS.find(m => m.id === id) || {}).t || id} ${x[0]}점`);
-function nextRev() {   // 가까운 복습 날짜 세 개
-  const by = {}, live = allRevs().filter(({ r }) => !r.mastered); let now = 0;
-  live.forEach(({ r }) => { if (r.due <= Date.now()) now++; else by[r.due] = (by[r.due] || 0) + 1; });
-  return [now ? `오늘 ${now}개` : "", ...Object.keys(by).sort((a, b) => a - b).slice(0, 3).map(t => `${+t === dayAfter(1) ? "내일" : dayText(+t)} ${by[t]}개`)].filter(Boolean);
+const daySum = v => [Object.keys(v.r).length ? `글 ${Object.keys(v.r).length}개` : "", solved(v), ...mockLines(v)].filter(Boolean).join(" · ");
+function nextRev() {   // 가장 가까운 복습
+  const live = allRevs().filter(({ r }) => !r.mastered && r.due > Date.now()), t = Math.min(...live.map(({ r }) => r.due));
+  return live.length ? `복습은 ${t === dayAfter(1) ? "내일" : dayText(t)} ${live.filter(({ r }) => r.due === t).length}개` : "";
 }
 function nextStep() { const due = dueReviews().length, c = readingQueue()[0]; return due ? [`오늘 복습 ${due}개 풀기`, () => go("review")] : c ? [`${c.title} 읽기`, () => openBook(c.id)] : null; }
 // 노션과 지난 기록에 쓰는 글
 function dayLines(v) {
   const says = Object.entries(v.r).map(([id, t]) => nameOfId(id) + (t ? `: ${t}` : "")), weak = weakOf(v).map(([key, q]) => qPlace(key).name + (q[1] ? `(${q[1]})` : ""));
-  return [["오늘 배운 것", says.join(" / ")], ["푼 문제", solved(v)], ["모의고사", mockLines(v).join(", ")], ["약한 부분", weak.join(", ")], ["메모", v.memo.replace(/\s*\n\s*/g, " / ")]].filter(x => x[1]);
+  return [["배운 것", says.join(" / ")], ["푼 문제", solved(v)], ["모의고사", mockLines(v).join(", ")], ["약한 것", weak.join(", ")], ["메모", v.memo.replace(/\s*\n\s*/g, " / ")]].filter(x => x[1]);
 }
 function viewLog() {
   const today = todayStr(), mustN = counts(CONCEPTS.filter(isMust)), now = new Date(), months = [...Array(logSpan).keys()].map(i => logId(todayStr(new Date(now.getFullYear(), now.getMonth() - i, 1))));
@@ -253,42 +253,39 @@ function viewLog() {
   // 예전 화면에서 쓰다 만 글은 오늘 메모로 옮긴다
   const draft = (lsGet("da-log-draft") || "").split("\n").filter(l => l.trim() && !/[:：]\s*$/.test(l) && !/^현재 분기·관문/.test(l)).join("\n");
   if (draft && !dayGet(today).memo) daySet(d => { d.memo = draft.slice(0, 800); }); if (lsGet("da-log-draft")) lsSet("da-log-draft", "");
-  const days = months.flatMap(id => Object.keys(ansGet(id).a).sort().reverse()).map(d => [d, dayGet(d)]).filter(([, v]) => !dayEmpty(v)), v = dayGet(today), weak = weakOf(v), step = nextStep(), revs3 = nextRev();
+  const days = months.flatMap(id => Object.keys(ansGet(id).a).sort().reverse()).map(d => [d, dayGet(d)]).filter(([, v]) => !dayEmpty(v)), v = dayGet(today), weak = weakOf(v), step = nextStep(), rev = nextRev();
   if (days.some(([, x]) => Object.keys(x.r).some(id => /^p-/.test(id))) && !papersLoad) loadPapers();
-  const link = (t, f) => h("button", { class: "link", type: "button", onclick: f }, t), row = (t, ...k) => h("div", null, h("dt", null, t), h("dd", null, ...k));
-  const memo = h("textarea", { id: "dayMemo", class: "memo-ta ex-ta", rows: 2, maxlength: 800, "data-cid": logId(today), placeholder: "더 적어 둘 것이 있으면 써요", oninput: () => daySet(d => { d.memo = memo.value; }) }); memo.value = v.memo;
-  // 최근 30일에 틀리거나 반쯤 맞았고, 아직 다시 맞히지 못한 문제를 글마다 모은다
+  const link = (t, f) => h("button", { class: "link", type: "button", onclick: f }, t), row = (t, k) => k.length ? h("div", null, h("dt", null, t), h("dd", null, ...k)) : null, item = (t, f, sub) => h("p", null, link(t, f), sub ? h("span", { class: "muted" }, sub) : null);
+  const memo = h("textarea", { id: "dayMemo", class: "memo-ta ex-ta", rows: 2, maxlength: 800, hidden: !v.memo, "data-cid": logId(today), "aria-label": "오늘 메모", oninput: () => daySet(d => { d.memo = memo.value; }) }); memo.value = v.memo;
+  const addMemo = h("button", { class: "btn quiet", type: "button", hidden: !!v.memo, onclick: () => { addMemo.hidden = true; memo.hidden = false; memo.focus(); } }, "메모 쓰기");
+  // 최근 30일(오늘은 위에 있으니 빼고)에 틀리거나 반쯤 맞았고, 아직 다시 맞히지 못한 문제를 글마다 모은다
   const from = todayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29)), bag = {};
-  days.filter(([d]) => d >= from).forEach(([, x]) => { weakOf(x).forEach(([key, q]) => { const p = qPlace(key); if (resOf(p.id)[p.k] === 1) return; const b = bag[p.id] || (bag[p.id] = { q: new Set(), why: {} }); b.q.add(p.k); if (q[1]) b.why[q[1]] = (b.why[q[1]] || 0) + 1; }); });
-  const worst = Object.entries(bag).sort((a, b) => b[1].q.size - a[1].q.size).slice(0, 5);
-  const past = [...days.filter(([d]) => d !== today).map(([d, x]) => ({ d, el: dayLines(x).map(([k, t]) => h("p", null, h("b", null, k + " "), t)), del: () => ansSet(logId(d), d, "") })), ...state.logs.map(l => ({ d: l.date, el: [l.text], del: () => { state.logs.splice(state.logs.indexOf(l), 1); save(); } }))].sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+  days.filter(([d]) => d >= from && d !== today).forEach(([, x]) => weakOf(x).forEach(([key]) => { const p = qPlace(key); if (resOf(p.id)[p.k] !== 1 && !v.q[key]) (bag[p.id] = bag[p.id] || new Set()).add(p.k); }));
+  const worst = Object.entries(bag).sort((a, b) => b[1].size - a[1].size).slice(0, 3);
+  const past = [...days.filter(([d]) => d !== today).map(([d, x]) => ({ d, t: daySum(x) || "메모", el: dayLines(x).map(([k, t]) => h("p", null, h("b", null, k + " "), t)), del: () => ansSet(logId(d), d, "") })),
+    ...state.logs.map(l => ({ d: l.date, t: l.text.split("\n").find(x => x.trim()) || "", el: [h("p", { style: "white-space:pre-wrap" }, l.text)], del: () => { state.logs.splice(state.logs.indexOf(l), 1); save(); } }))].sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
   const older = months[months.length - 1] > "log-" + String(state.startedAt).slice(0, 7) && logSpan < 24;
   return [
-    h("div", { class: "page-head" }, h("h1", null, "학습 기록"), h("p", null, "글을 읽고 문제를 풀면 저절로 쌓여요. 따로 정리하지 않아도 괜찮아요.")),
-    h("section", { class: "card daylog" }, h("h2", null, `오늘, ${dayText(now)}`),
-      dayEmpty(v) ? h("p", { class: "muted" }, "아직 쌓인 기록이 없어요. 글을 읽고 '다 읽었어요'를 누르거나 문제를 풀면 여기에 나와요.") : null,
+    h("div", { class: "page-head" }, h("h1", null, "학습 기록"), h("p", null, "글을 읽고 문제를 풀면 저절로 쌓여요.")),
+    h("section", { class: "card daylog" }, h("div", null, h("h2", null, `오늘, ${dayText(now)}`), daySum(v) ? h("p", { class: "muted" }, daySum(v)) : null),
       h("dl", null,
-        Object.keys(v.r).length ? row("오늘 배운 것", ...Object.entries(v.r).map(([id, t]) => h("p", null, link(nameOfId(id), () => openAny(id)), h("span", { class: t ? null : "muted" }, t || "한 줄 설명을 아직 안 썼어요")))) : null,
-        solved(v) ? row("푼 문제", h("p", null, solved(v) + ".")) : null,
-        mockLines(v).length ? row("모의고사", h("p", null, mockLines(v).join(", "))) : null,
-        weak.length ? row("약한 부분", ...weak.map(([key, q]) => { const p = qPlace(key); return h("p", null, link(p.name, p.open), h("span", null, [q[0] > 0 ? "반쯤 맞았어요" : "틀렸어요", q[1]].filter(Boolean).join(" · ")), q[2] ? h("span", { class: "muted small" }, q[2]) : null); })) : null,
-        revs3.length ? row("다음 복습", h("p", null, revs3.join(", "))) : null,
-        step ? row("다음에 할 것", h("p", null, link(step[0], step[1]))) : null),
-      h("label", { class: "day-memo" }, h("b", null, "메모"), memo),
-      mcpState === "ready" ? h("div", { class: "row" }, h("button", { class: "btn", type: "button", disabled: nJob.busy, onclick: () => { const t = dayLines(dayGet(today)); if (step) t.push(["다음에 할 것", step[0]]); saveLogToNotion(t.map(x => x.join(": ")).join("\n")); } }, nJob.busy && nJob.target === "log" ? "노션에 쓰는 중…" : "노션에도 보내기"), notionRootLink("btn quiet")) : null,
+        row("배운 것", Object.entries(v.r).map(([id, t]) => item(nameOfId(id), () => openAny(id), t || "한 줄 설명을 아직 안 썼어요"))),
+        row("약한 것", weak.map(([key, q]) => { const p = qPlace(key); return item(p.name, p.open, q[2] || [q[0] > 0 ? "반쯤 맞았어요" : "틀렸어요", q[1]].filter(Boolean).join(" · ")); })),
+        row("다음", step ? [item(step[0], step[1], rev)] : rev ? [h("p", null, rev)] : [])),
+      memo, h("div", { class: "row" }, addMemo,
+        mcpState === "ready" ? h("button", { class: "btn quiet", type: "button", disabled: nJob.busy, onclick: () => { const t = dayLines(dayGet(today)); if (step) t.push(["다음에 할 것", step[0]]); saveLogToNotion(t.map(x => x.join(": ")).join("\n")); } }, nJob.busy && nJob.target === "log" ? "노션에 쓰는 중…" : "노션에 보내기") : null),
       nJob.target === "log" && (nJob.err || nJob.done) ? h("p", { class: nJob.err ? "note warn" : "note" }, nJob.err || nJob.done) : null),
-    worst.length ? h("section", { class: "card daylog" }, h("h2", null, "요즘 약한 글"), h("p", { class: "muted" }, "최근 30일에 틀리거나 반쯤 맞은 문제예요. 다시 맞히면 여기서 빠져요."),
-      h("dl", null, ...worst.map(([id, b]) => { const w = Object.entries(b.why).sort((x, y) => y[1] - x[1])[0], k = Math.min(...b.q); return h("div", null, h("dt", null, `${b.q.size}문제`), h("dd", null, h("p", null, link(nameOfId(id), qPlace(`${id}#${k}`).open), w ? h("span", null, `가장 많은 까닭은 '${w[0]}'`) : null))); }))) : null,
-    h("section", { class: "card" }, h("h2", null, "진도"),
-      h("p", { class: "fg2" }, `필수 주제 60개와 관문 8개, 모두 ${mustN.total}개 중 ${mustN.done}개 완료 · 계획상 지금쯤 ${expectedDone()}개`), bar(mustN.done, mustN.total),
-      h("div", { class: "row" }, h("label", { for: "startDate" }, "시작일"),
-        h("input", { id: "startDate", type: "date", value: state.startedAt, style: "border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;background:var(--surface)", onchange: e => { if (e.target.value) { state.startedAt = e.target.value; save(); render(); } } }),
-        mcpState === "ready" && state.notion && Object.keys(state.notion.pages || {}).length
-          ? h("button", { class: "btn quiet", disabled: nJob.busy, onclick: () => syncAllStatuses() }, nJob.target === "statusSync" && nJob.busy ? nJob.step : "노션 상태 맞추기") : null),
-      nJob.target === "statusSync" && (nJob.err || nJob.done) ? h("p", { class: nJob.err ? "note warn" : "note" }, nJob.err || nJob.done) : null),
-    h("section", { class: "card" }, h("h2", null, "지난 기록"),
-      past.length ? h("div", { class: "stack", style: "gap:22px" }, ...past.map(x => h("div", { class: "log" }, h("time", null, x.d), ...x.el, h("div", null, h("button", { class: "link small", type: "button", onclick: () => { x.del(); render(); } }, "삭제"))))) : h("p", { class: "muted" }, "아직 지난 기록이 없어요."),
-      older ? h("div", null, h("button", { class: "btn", type: "button", onclick: () => { logSpan += 3; const y = window.scrollY; render(); window.scrollTo(0, y); } }, "더 오래된 기록 보기")) : null),
+    worst.length ? h("section", { class: "card daylog" }, h("h2", null, "요즘 약한 글"), h("dl", null, ...worst.map(([id, b]) => row(`${b.size}문제`, [item(nameOfId(id), qPlace(`${id}#${Math.min(...b)}`).open)])))) : null,
+    h("div", { class: "folds pastlog" }, ...past.map(x => h("details", { class: "fold" }, h("summary", null, h("b", null, h("time", { datetime: x.d }, x.d.slice(0, 4) === today.slice(0, 4) ? dayText(x.d + "T00:00") : x.d)), h("small"), h("span", null, x.t)),
+        h("div", { class: "fold-b" }, ...x.el, h("div", null, h("button", { class: "link small", type: "button", onclick: () => { x.del(); render(); } }, "삭제"))))),
+      h("details", { class: "fold" }, h("summary", null, h("b", null, "진도"), h("small"), h("span", null, `필수 ${mustN.total}개 중 ${mustN.done}개 완료 · 계획대로면 지금쯤 ${expectedDone()}개`)),
+        h("div", { class: "fold-b" }, bar(mustN.done, mustN.total),
+          h("div", { class: "row" }, h("label", { for: "startDate" }, "시작일"),
+            h("input", { id: "startDate", type: "date", value: state.startedAt, style: "border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;background:var(--surface)", onchange: e => { if (e.target.value) { state.startedAt = e.target.value; save(); render(); } } }),
+            mcpState === "ready" && state.notion && Object.keys(state.notion.pages || {}).length
+              ? h("button", { class: "btn quiet", disabled: nJob.busy, onclick: () => syncAllStatuses() }, nJob.target === "statusSync" && nJob.busy ? nJob.step : "노션 상태 맞추기") : null),
+          notionRootLink("btn quiet"), nJob.target === "statusSync" && (nJob.err || nJob.done) ? h("p", { class: nJob.err ? "note warn" : "note" }, nJob.err || nJob.done) : null))),
+    older ? h("div", null, h("button", { class: "btn", type: "button", onclick: () => { logSpan += 3; const y = window.scrollY; render(); window.scrollTo(0, y); } }, "더 오래된 기록 보기")) : null,
   ];
 }
 ''')
@@ -297,31 +294,31 @@ function viewLog() {
 sub("  setTimeout(() => { typesetMath(); spy(); }, 0);\n", "  mathQueue.push(rail); setTimeout(() => { typesetMath(); spy(); }, 0);\n", 3)
 
 # ── 모양 ──
-sub(".ailog { border-block:", """.why { gap: 8px; padding-top: 4px; }
-.why .ex-q { font-size: 0.95rem; }
-.why .chipbtn { min-height: 40px; }
-.why[hidden], .ans [hidden], .say [hidden] { display: none; }
+sub(".ailog { border-block:", """.why { display: flex; align-items: center; gap: 4px; font-size: 0.95rem; color: var(--fg-2, var(--muted)); }
+.why span { margin-right: 4px; }
+.why button { border: 0; background: none; padding: 0 6px; min-height: 40px; font: inherit; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.why button:hover { color: var(--fg); }
+.why button[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
+.why[hidden], .ans [hidden], .say [hidden], .daylog [hidden] { display: none; }
 .btn.pick { border-color: var(--accent); color: var(--accent); }
 .ex .btn.pick[aria-pressed="true"] { color: var(--accent-fg); }
 .ex .btn:disabled { opacity: 0.45; }
-.ans > .ex-tips, .ans > .why, .ans > p.small { margin-top: 12px; }
+.ans > .ex-tips, .ans > p.small { margin-top: 12px; }
 .ex-tips { word-break: keep-all; overflow-wrap: anywhere; }
 .ex-tips .btn { margin-top: 8px; }
 .say { display: grid; gap: 12px; }
 .say h2, .say p { margin: 0; word-break: keep-all; }
-.say .memo-ta { width: 100%; }
-.rev-log .why { margin-top: 10px; }
+.say .memo-ta, .daylog .memo-ta { width: 100%; }
 .daylog dl { display: grid; gap: 20px; margin: 0; }
 .daylog dl:empty { display: none; }
-.daylog dl > div { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 4px 16px; }
-.daylog dt { font-weight: 700; color: var(--accent); }
+.daylog dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 4px 16px; }
+.daylog dt { font-weight: 700; color: var(--accent); line-height: 1.6; }
 .daylog dd { margin: 0; display: grid; gap: 12px; }
-.daylog p { margin: 0; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.6; }
-.daylog dd .link { display: block; font-size: 1rem; font-weight: 700; color: var(--fg); min-height: 28px; word-break: keep-all; }
+.daylog p, .pastlog p { margin: 0; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.6; }
+.daylog dd .link { display: block; font-size: 1rem; font-weight: 700; color: var(--fg); min-height: 28px; word-break: keep-all; text-align: left; }
 .daylog dd .link:hover { color: var(--accent); }
 .daylog dd span { display: block; }
-.day-memo { display: grid; gap: 8px; }
-.log p { margin: 0; word-break: keep-all; }
+.daylog .btn.quiet { padding-inline: 0; margin-right: 16px; }
 .ailog { border-block:""")
-sub("@media (max-width: 600px) { .mock-bar {", "@media (max-width: 600px) { .ex-grade { gap: 8px; } .ex-grade .btn { padding-inline: 11px; } .daylog dl > div { grid-template-columns: minmax(0, 1fr); } .mock-bar {")
+sub("@media (max-width: 600px) { .mock-bar {", "@media (max-width: 600px) { .ex-grade { gap: 8px; } .ex-grade .btn { padding-inline: 11px; } .ex-grade .btn.quiet { padding-inline: 0 11px; } .daylog dl > div { grid-template-columns: minmax(0, 1fr); } .mock-bar {")
 open(P, "w", encoding="utf-8").write(s); print("v124 index.html", len(s.encode()))
