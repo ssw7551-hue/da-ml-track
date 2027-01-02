@@ -15,7 +15,7 @@ const W = +process.argv[2] || 1280, SHOT = process.argv[3]; let bad = 0; const o
 
   // 1. 교재에서 막혀서 튜터로: 문제와 내 답이 같이 간다
   const p = await mk(true); await p.evaluate(() => openBook('q1-select')); await p.waitForSelector('.exs .ex'); const ex = k => p.locator('.exs .ex').nth(k);
-  ok(/힌트만 받아요/.test(await p.locator('.how').textContent()), '이렇게 공부해요에 힌트 단계'); if (SHOT) { await p.locator('.how').scrollIntoViewIfNeeded(); await p.locator('.how').screenshot({ path: `${SHOT}-공부법-${W}.png` }); }
+  ok(/한 줄로 설명해요/.test(await p.locator('.how').textContent()), '이렇게 공부해요에 한 줄 설명 단계'); if (SHOT) { await p.locator('.how').scrollIntoViewIfNeeded(); await p.locator('.how').screenshot({ path: `${SHOT}-공부법-${W}.png` }); }
   await ex(0).locator('textarea').fill('SELECT COUNT(*) FROM txns'); await btn(ex(0), '풀이 보기').click(); await btn(ex(0), '맞았어요').click(); await ex(1).locator('textarea').fill('이름이 틀려서'); await btn(ex(1), '풀이 보기').click(); await btn(ex(1), '틀렸어요').click();
   await btn(p.locator('.how'), '튜터에게 묻기').click(); await p.waitForTimeout(300);
   ok(await p.textContent('h1') === 'AI 튜터', '제목은 AI 튜터'); ok(await p.locator('.tutor .empty h2').textContent() === '어디서 막혔어요?', '첫 말');

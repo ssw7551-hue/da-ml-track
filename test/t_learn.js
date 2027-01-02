@@ -34,7 +34,7 @@ const W = +process.argv[2] || 1280, SHOT = process.argv[3]; let bad = 0; const o
   ok(/예상 3개, 실제 1개/.test(await p.locator('.guess-out').textContent()), '예상과 실제', await p.locator('.guess-out').textContent());
   if (SHOT) await p.locator('.exs').screenshot({ path: `${SHOT}-결과-${W}.png` });
   let s = await st(p); ok(s.progress[id] !== 2 && !s.reviews[id], '다 읽었어요 전에는 완료도 복습도 아니다', s.progress);
-  await p.getByRole('button', { name: /다 읽었어요/ }).click(); await p.waitForTimeout(200); s = await st(p);
+  await p.locator('.say textarea').fill('내 말로 쓴 한 줄이에요'); await p.getByRole('button', { name: /다 읽었어요/ }).click(); await p.waitForTimeout(200); s = await st(p);
   const at = (n, t) => { const d = new Date(Date.now() + 0); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return Math.abs(t - d) < 1000; };
   ok(s.progress[id] === 2 && s.reviews[id].step === 0 && at(1, s.reviews[id].due), '다 읽었어요 + 세 문제 = 완료, 내일 복습', s.reviews[id]);
   ok(/완료했어요. 다음 복습은/.test(await p.locator('.read-note').textContent()) && /완료 ✓/.test(await p.locator('.chap-head .meta').textContent()), '아래 안내와 머리글');
@@ -49,7 +49,7 @@ const W = +process.argv[2] || 1280, SHOT = process.argv[3]; let bad = 0; const o
   await btn(rv, '모르겠어요').click(); ok(!await btn(rv, '맞았어요').isVisible(), '모르겠어요 뒤에는 맞았어요가 없다'); await rv.getByRole('button', { name: /내일 다시 볼게요/ }).click(); await p.waitForTimeout(200);
   ok(/틀렸어요.*다시 나와요/.test(await p.locator('.rev-log').textContent()) && /오늘 복습을 마쳤어요/.test(await p.textContent('h1')), '틀리면 내일 다시'); if (SHOT) await p.screenshot({ path: `${SHOT}-복습끝-${W}.png` });
   const gaps = [], qs = []; for (const g of [0, 3, 7, 21, 60]) { off += g || 1; await day(p, off - 1); await p.evaluate(() => go('review')); await p.waitForTimeout(300); if (g > 1) ok(await rv.count() === 0, `${g}일이 되기 하루 전에는 안 나온다`);
-    await day(p, off); await p.evaluate(() => go('review')); await p.waitForSelector('.rev .ex'); qs.push((await rv.locator('.ex-head b').textContent()).split('-')[1]); await rv.locator('textarea').fill('답'); await btn(rv, '풀이 보기').click(); await btn(rv, '맞았어요').click(); await p.waitForTimeout(150); s = await st(p); gaps.push(s.reviews[id].step); }
+    await day(p, off); await p.evaluate(() => go('review')); await p.waitForSelector('.rev .ex'); qs.push((await rv.locator('.ex-head b').textContent()).split('-')[1]); await rv.locator('textarea').fill('이유까지 쓴 내 답이에요'); await btn(rv, '풀이 보기').click(); await btn(rv, '맞았어요').click(); await p.waitForTimeout(150); s = await st(p); gaps.push(s.reviews[id].step); }
   ok(gaps.join() === '1,2,3,4,5' && s.reviews[id].mastered, '맞으면 3·7·21·60일, 다섯 번이면 장기 기억', gaps); ok(qs.join() === '2,3,4,5,6', '틀린 문제 다음에는 안 푼 문제', qs); ok(!p.errs.length, '오류 없음', p.errs);
 
   // 3. 예전 기록이 있는 사람
